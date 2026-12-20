@@ -39,16 +39,19 @@ class YieldInput(BaseModel):
     crop: str
     season: str
     state: str
-    area: float = Field(gt=0, description="hectares")
+    # Upper limits sit above the largest values in the training data; far bigger numbers overflow the model (500 error)
+    area: float = Field(gt=0, le=1e8, description="hectares")
     rainfall: float = Field(ge=0, le=10000, description="annual rainfall, mm")
-    fertilizer: float = Field(ge=0, description="total kg used on the area")
-    pesticide: float = Field(ge=0, description="total kg used on the area")
+    fertilizer: float = Field(ge=0, le=1e10, description="total kg used on the area")
+    pesticide: float = Field(ge=0, le=1e8, description="total kg used on the area")
 
 
 # Turn Pydantic's detailed errors into one short, readable message
 @app.exception_handler(RequestValidationError)
 async def friendly_validation_error(request: Request, exc: RequestValidationError):
     first = exc.errors()[0]
+    if first["type"] == "json_invalid":
+        return JSONResponse(status_code=422, content={"detail": "The request body is not valid JSON."})
     field = first["loc"][-1]
     return JSONResponse(status_code=422, content={"detail": f"{field}: {first['msg']}"})
 
