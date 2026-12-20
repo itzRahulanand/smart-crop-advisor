@@ -125,6 +125,9 @@ for (state, season, crop), n in in_tonnes.groupby(["State", "Season", "Crop"]).s
     if n >= 3:
         grown.setdefault(state, {}).setdefault(season, []).append(crop)
 
+# Every state each crop was recorded in, so the app can refuse to estimate a crop where it has never been grown
+crop_states = {crop: sorted(states.unique()) for crop, states in yield_df.groupby("Crop")["State"]}
+
 # The same limits for harvests. Fertilizer and pesticide are compared per hectare, because the totals depend on the area.
 yield_limits = recorded_limits(yield_df.assign(
     area=yield_df["Area"], rainfall=yield_df["Annual_Rainfall"],
@@ -148,6 +151,7 @@ metadata = {
     "yield_limits": yield_limits,
     "units": UNITS,
     "grown": grown,
+    "crop_states": crop_states,
     "scores": {"crop_accuracy": round(crop_accuracy, 4), "yield_r2": round(yield_r2, 4),
                "yield_r2_tonnes": round(yield_r2_tonnes, 4), "yield_median_error": round(yield_median_error, 4)},
     "rows": {"crop": len(crop_df), "yield": len(yield_df)},

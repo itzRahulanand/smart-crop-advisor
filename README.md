@@ -72,9 +72,10 @@ A Random Forest always names some crop, even for impossible conditions. Before t
 | Beyond the range of all 22 crops | **Extreme conditions**, with the readings that are out of range |
 | Each reading is normal, but no crop was recorded with all 7 together | **No suitable crop** |
 | Not possible, such as pH 20 | Asks you to check the value |
+| Harvest: the crop has no records in that state, such as coconut in Punjab | **Not grown in this state**, with the states that do grow it |
 | Harvest: area, rain, fertilizer or pesticide beyond the crop's records | **Extreme conditions**, with no estimate |
 
-`test_app.py` tests each limit, just inside it and just outside it, for every crop: **2,232 boundary cases, all passing**. For example, temperature across all crops:
+`test_app.py` tests each limit, just inside it and just outside it, for every crop: **2,232 boundary cases, all passing**. It also checks all 1,650 crop and state pairs. For example, temperature across all crops:
 
 | Temperature | 8.79 °C | 8.8 °C | 8.81 °C | 43.69 °C | 43.7 °C | 43.71 °C |
 |---|---|---|---|---|---|---|

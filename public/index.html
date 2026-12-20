@@ -637,17 +637,26 @@ function renderExtremeYield(r, input) {
 }
 
 function renderYield(r, input) {
-  if (r.status !== 'ok') return renderExtremeYield(r, input);
+  if (r.status === 'extreme') return renderExtremeYield(r, input);
   const digits = r.unit === 'nuts' ? 0 : 2;
   const perHectare = (total) => `${fmt(total / input.area)} kg per hectare`;
   const top = r.top_crops, best = top[0]?.yield_per_hectare || 1;
   const heading = top.length === 1 ? 'Top crop' : `Top ${top.length} crops`;
-  showResult('yield', `
+  const topCard = `
     <section class="card deep">
       <h3>${top.length ? heading : 'Top crops'} for ${input.season} in ${input.state}</h3>
       ${top.length ? rings(top.map((t) => ({ name: t.crop, value: fmt(t.yield_per_hectare), unit: 't/ha', share: t.yield_per_hectare / best }))) : `<p>There are too few ${input.season} records for ${input.state} under these conditions to rank crops.</p>`}
       <p class="small">Highest estimated yield by weight, using your land, rain and inputs. Price is not considered. Coconut, cotton, jute and mesta are left out because they aren't counted in tonnes.</p>
-    </section>
+    </section>`;
+  if (r.status === 'not_grown') {
+    return showResult('yield', `
+    <section class="card answer">
+      <h2>Not grown in ${input.state}</h2>
+      <p>No harvest is estimated, because the data has no record of ${input.crop} in ${input.state} from 1997 to 2020.</p>
+      <dl class="facts"><dt>Recorded in</dt><dd>${r.states.join(', ')}</dd></dl>
+    </section>${topCard}`);
+  }
+  showResult('yield', `${topCard}
     <section class="card answer">
       <p class="quiet">Your crop: ${input.crop}</p>
       <h2>${fmt(r.yield_per_hectare, digits)} ${r.unit}</h2>
@@ -666,7 +675,7 @@ onSubmit('yield', async (input) => {
   renderYield(r, input);
   addHistory('Estimate harvest',
     `${input.crop}, ${input.season}, ${input.state}, ${fmt(input.area)} ha, ${fmt(input.rainfall)} mm`,
-    r.status === 'ok' ? `${fmt(r.yield_per_hectare)} ${r.unit}/ha, ${fmt(r.total_production, 0)} in total` : 'Extreme conditions, no estimate');
+    { ok: () => `${fmt(r.yield_per_hectare)} ${r.unit}/ha, ${fmt(r.total_production, 0)} in total`, extreme: () => 'Extreme conditions, no estimate', not_grown: () => `Not grown in ${input.state}` }[r.status]());
 });
 
 // ============================================================

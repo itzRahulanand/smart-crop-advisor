@@ -51,11 +51,22 @@ for crop, limits in metadata["yield_limits"].items():
     for f, (low, high) in limits.items():
         for value, expected in ((low, "ok"), (low + STEP, "ok"), (high - STEP, "ok"), (high, "ok"), (low - STEP, "extreme"), (high + STEP, "extreme")):
             v = {**middle, f: value}
-            body = YieldInput(crop=crop, season="Kharif", state="Punjab", area=v["area"], rainfall=v["rainfall"],
+            body = YieldInput(crop=crop, season="Kharif", state=metadata["crop_states"][crop][0], area=v["area"], rainfall=v["rainfall"],
                               fertilizer=v["fertilizer"] * v["area"], pesticide=v["pesticide"] * v["area"])
             result = predict_yield(body)
             assert result["status"] == expected and (expected == "ok" or "yield_per_hectare" not in result), (crop, f, value)
             cases += 1
+
+# Every crop in every state: an estimate only where the crop has records
+with open("data/crop_yield.csv") as f:
+    recorded = {(row["Crop"].strip(), row["State"].strip()) for row in csv.DictReader(f)}
+for crop, limits in metadata["yield_limits"].items():
+    v = {f: (low + high) / 2 for f, (low, high) in limits.items()}
+    for state in metadata["states"]:
+        result = predict_yield(YieldInput(crop=crop, season="Kharif", state=state, area=v["area"], rainfall=v["rainfall"],
+                                          fertilizer=v["fertilizer"] * v["area"], pesticide=v["pesticide"] * v["area"]))
+        assert result["status"] == ("ok" if (crop, state) in recorded else "not_grown"), (crop, state)
+        assert ("yield_per_hectare" in result) == (result["status"] == "ok"), (crop, state)
 
 # Extreme conditions never give a crop
 normal = dict(N=90, P=42, K=43, temperature=20.9, humidity=82, ph=6.5, rainfall=203)

@@ -148,13 +148,20 @@ def predict_yield(data: YieldInput):
     predicted, *others = np.maximum(yield_model.predict(rows), 0.0).tolist()  # a yield can't be negative
     ranked = sorted(zip(crops[1:], others), key=lambda pair: pair[1], reverse=True)
 
+    top_crops = [{"crop": crop, "yield_per_hectare": round(value, 3)} for crop, value in ranked[:3]]
+
+    # No record of this crop in this state: the number would be a guess, so say where it is grown instead
+    states = metadata["crop_states"][data.crop]
+    if data.state not in states:
+        return {"status": "not_grown", "crop": data.crop, "states": states, "top_crops": top_crops}
+
     return {
         "status": "ok",
         "crop": data.crop,
         "yield_per_hectare": round(predicted, 3),
         "total_production": round(predicted * data.area, 2),
         "unit": metadata["units"].get(data.crop, "tonnes"),  # the source counts a few crops in nuts or bales
-        "top_crops": [{"crop": crop, "yield_per_hectare": round(value, 3)} for crop, value in ranked[:3]],
+        "top_crops": top_crops,
     }
 
 
