@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run API (uvicorn)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--reload"],
+      "jinja": true
+    },
+    {
+      "name": "Train models",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/train.py"
+    }
+  ]
+}
