@@ -5,260 +5,231 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Crop Advisor</title>
   <meta name="description" content="Recommends the best crop for your soil and weather, then predicts the expected yield.">
-  <meta name="theme-color" content="#14361f">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
-
-  <!-- Fonts and Tailwind CSS from a CDN: no build step needed -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
 
-  <style type="text/tailwindcss">
-    @theme {
-      --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-      --font-display: "Fraunces", Georgia, serif;
-      --color-cream: #f6f2e8;
-      --color-forest: #14361f;
-      --color-moss: #2f6b3f;
-      --color-clay: #b4532a;
+  <style>
+    :root {
+      --ink: #16283c; --muted: #51606f; --line: #d3dce3; --edge: #8292a1; --wash: #eef3f6;
+      --marigold: #f5b01f; --marigold-deep: #e39c05; --focus: #1d5fa8; --error: #a8261c;
+      --gutter: clamp(1.25rem, 3vw, 2.75rem);
     }
-    @layer components {
-      .field { @apply block w-full rounded-xl border border-stone-300/80 bg-white px-3.5 py-2.5 text-stone-900 tabular-nums shadow-xs outline-none transition placeholder:text-stone-400 hover:border-stone-400 focus:border-moss focus:ring-4 focus:ring-moss/15; }
-      .label { @apply mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium text-stone-700; }
-      .unit { @apply text-xs font-normal text-stone-500; }
-      .legend { @apply mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-stone-500; }
-      /* Tailwind v4 can't @apply one custom class inside another, so both buttons list the shared base */
-      .btn-primary { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition outline-none focus-visible:ring-4 focus-visible:ring-moss/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 bg-forest text-white shadow-md shadow-forest/20 hover:bg-moss; }
-      .btn-soft { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition outline-none focus-visible:ring-4 focus-visible:ring-moss/20 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 border border-stone-300/80 bg-white text-stone-700 hover:border-stone-400 hover:bg-stone-50; }
-      .card { @apply rounded-3xl border border-stone-200 bg-white p-6 shadow-sm shadow-stone-900/5 sm:p-8; }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: #fff; color: var(--ink); font: 400 1.0625rem/1.5 "Anek Latin", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    h1, h2, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+    /* ---------- Top bar ---------- */
+    .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 2rem; padding: .875rem var(--gutter); }
+    .brand { font-size: 1.3rem; font-weight: 700; font-stretch: 88%; letter-spacing: -.01em; }
+    .tabs { display: flex; padding: 4px; border-radius: 12px; background: var(--wash); }
+    .tab { min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 9px; background: none; color: var(--muted); font-weight: 600; }
+    .tab:hover { color: var(--ink); }
+    .tab[aria-selected=true] { background: var(--ink); color: #fff; }
+
+    /* ---------- Workspace: readings beside the field ---------- */
+    .work { display: grid; grid-template-columns: minmax(380px, 5fr) 8fr; min-height: max(760px, calc(100svh - 80px)); }
+    .panel { padding: clamp(1.25rem, 2.5vw, 2.25rem) var(--gutter) 2rem; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+    .panel-head h2, .below h2 { font-size: 1.6rem; font-weight: 700; font-stretch: 88%; line-height: 1.15; }
+    .text-btn { min-height: 32px; padding: 0 .15rem; border: 0; background: none; color: var(--focus); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; white-space: nowrap; }
+    .text-btn:hover:not(:disabled) { text-decoration-thickness: 2px; }
+
+    .reading { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 1rem; padding: .5rem 0; }
+    .reading label { display: flex; align-items: center; gap: .55rem; font-weight: 600; }
+    .reading svg { width: 14px; height: 14px; flex: none; stroke: var(--ink); stroke-width: 1.2; }
+    .amount { display: flex; align-items: baseline; gap: .4rem; }
+    .amount input { width: 5.25rem; padding: .25rem .5rem; border: 1px solid var(--edge); border-radius: 8px; background: #fff; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .amount span { width: 2.75rem; color: var(--muted); font-size: .9375rem; }
+    input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+    input[type=number]::-webkit-inner-spin-button { display: none; }
+
+    input[type=range] { --p: 50%; grid-column: 1 / -1; width: 100%; height: 28px; margin: 0; appearance: none; background: none; cursor: grab; }
+    input[type=range]:active { cursor: grabbing; }
+    input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) var(--p), var(--line) var(--p)); }
+    input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) var(--p), var(--line) var(--p)); }
+    input[type=range]::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 3px solid #fff; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+    input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 1rem; }
+    .wide { grid-column: 1 / -1; }
+    .fields label { display: block; margin-bottom: .3rem; font-weight: 600; }
+    .fields label span { color: var(--muted); font-weight: 400; }
+    .fields input, .fields select { width: 100%; height: 48px; padding: 0 .85rem; border: 1px solid var(--edge); border-radius: 10px; background-color: #fff; font-variant-numeric: tabular-nums; }
+    .fields select { appearance: none; padding-right: 2.25rem; background: #fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2316283c' stroke-width='1.8'><path d='m1 1.5 5 5 5-5'/></svg>") no-repeat right .9rem center / 12px; }
+    .fields ::placeholder { color: #6b7987; }
+    .hint { margin-top: .3rem; color: var(--muted); font-size: .9375rem; }
+    .note { margin-bottom: 1.25rem; padding: .8rem 1rem; border-radius: 10px; background: var(--wash); }
+
+    .go { min-height: 54px; width: 100%; margin-top: 1.25rem; padding: 0 1.5rem; border: 0; border-radius: 12px; background: var(--marigold); color: var(--ink); font-size: 1.125rem; font-weight: 700; transition: background .15s; }
+    .go:hover:not(:disabled) { background: var(--marigold-deep); }
+    .error { margin-top: 1rem; color: var(--error); font-weight: 600; }
+    .error:empty { display: none; }
+
+    /* ---------- The field ---------- */
+    .scene { position: relative; display: flex; flex-direction: column; overflow: hidden; min-width: 0; border-top-left-radius: 28px; background: var(--sky, #c5dcea); transition: background-color .4s; scroll-margin-top: 0; }
+    .rain { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask: var(--clear); mask: var(--clear); --clear: radial-gradient(ellipse 75% 50% at 22% 16%, transparent 80%, #000); } /* no rain behind the text */
+    .rain line { stroke: #46708f; stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .3s; }
+    .rain line.on { opacity: .34; }
+    .say { position: relative; z-index: 1; margin-bottom: auto; padding: clamp(1.5rem, 3.5vw, 3.25rem) clamp(1.25rem, 4vw, 3.5rem) 0; }
+    .say h2 { font-size: clamp(3.25rem, 7.4vw, 7.25rem); font-weight: 750; font-stretch: 78%; line-height: .88; letter-spacing: -.025em; text-wrap: balance; }
+    .say p { max-width: 34rem; margin-top: 1rem; font-size: 1.25rem; line-height: 1.4; }
+    .say p + p { margin-top: .35rem; font-size: 1.0625rem; }
+    .say .go { width: auto; background: var(--ink); color: #fff; }
+    .say .go:hover { background: #24405e; }
+    .land { position: relative; flex: none; width: 100%; height: clamp(400px, 52svh, 640px); display: block; overflow: visible; }
+    #soil { transition: fill .4s; }
+    .grain { opacity: 0; transition: opacity .3s; }
+    .grain.on { opacity: 1; }
+    .grow { animation: grow .9s cubic-bezier(.2, .9, .25, 1) both; }
+    @keyframes grow { from { transform: scale(.5, 0); } to { transform: none; } }
+
+    /* ---------- Below the workspace ---------- */
+    .below { display: grid; grid-template-columns: 8fr 4fr; gap: 3rem clamp(2rem, 5vw, 5rem); padding: clamp(3rem, 6vw, 5rem) var(--gutter); }
+    .below > * { min-width: 0; }
+    .row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; }
+    .row div { display: flex; gap: 1.25rem; }
+    .scroll { margin-top: 1rem; overflow-x: auto; }
+    table { width: 100%; min-width: 34rem; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+    th { padding: .5rem 1.25rem .5rem 0; color: var(--muted); font-size: .9375rem; font-weight: 500; }
+    td { padding: .8rem 1.25rem .8rem 0; border-top: 1px solid var(--line); vertical-align: top; }
+    td:first-child { font-weight: 700; }
+    td:not(:first-child) { color: var(--muted); }
+    .empty { margin-top: .75rem; color: var(--muted); }
+    .trust p { margin-top: .9rem; color: var(--muted); }
+    .trust strong { color: var(--ink); }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding: 1.25rem var(--gutter); border-top: 1px solid var(--line); color: var(--muted); }
+    footer a { color: var(--focus); text-underline-offset: 4px; }
+
+    @media (max-width: 900px) {
+      .work, .below { grid-template-columns: minmax(0, 1fr); }
+      .work { min-height: 0; }
+      .scene { order: -1; border-radius: 0; }
+      .land { height: 270px; }
+      .rain { --clear: linear-gradient(transparent 40%, #000 55%); }
+      .say p { font-size: 1.125rem; }
+      .tabs { width: 100%; }
+      .tab { flex: 1; padding: 0 .5rem; }
     }
-    /* Slider under each soil input */
-    input[type=range] { accent-color: var(--color-moss); width: 100%; margin-top: .6rem; height: 1rem; cursor: pointer; }
-    /* Soft field texture behind the hero */
-    .furrows { background-image: repeating-linear-gradient(-12deg, rgb(255 255 255 / .04) 0 2px, transparent 2px 22px); }
-    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-    .rise { animation: rise .5s cubic-bezier(.16, 1, .3, 1) both; }
-    .bar, .ring { transition: width .9s cubic-bezier(.16, 1, .3, 1), stroke-dashoffset 1s cubic-bezier(.16, 1, .3, 1); }
-    .toast { transition: opacity .25s, transform .25s; }
-    @media (prefers-reduced-motion: reduce) { .rise { animation: none; } .bar, .ring, .toast { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
 
-<body class="min-h-screen bg-cream font-sans text-stone-800 antialiased">
-
-  <!-- ================= Hero ================= -->
-  <header class="furrows relative overflow-hidden bg-forest text-white">
-    <div class="pointer-events-none absolute -right-32 -top-40 h-[28rem] w-[28rem] rounded-full bg-lime-300/10 blur-3xl"></div>
-    <div class="pointer-events-none absolute -bottom-40 left-0 h-96 w-96 rounded-full bg-amber-300/10 blur-3xl"></div>
-
-    <nav class="relative mx-auto flex max-w-6xl items-center justify-between px-5 pt-6">
-      <a href="#" class="flex items-center gap-2.5 font-display text-lg font-semibold">
-        <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20" aria-hidden="true">🌱</span>
-        Smart Crop Advisor
-      </a>
-      <span id="api-status" class="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-emerald-50/90 ring-1 ring-white/15">
-        <span class="h-2 w-2 rounded-full bg-stone-300" id="api-dot"></span><span id="api-text">Connecting…</span>
-      </span>
-    </nav>
-
-    <div class="relative mx-auto grid max-w-6xl gap-10 px-5 pb-32 pt-12 sm:pt-16 lg:grid-cols-[1.25fr_1fr] lg:items-end">
-      <div>
-        <p class="text-sm font-medium uppercase tracking-[0.18em] text-lime-200/80">Machine learning for the field</p>
-        <h1 class="mt-4 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-6xl">Grow the right crop.<br><span class="text-lime-200">Know the harvest.</span></h1>
-        <p class="mt-5 max-w-xl text-lg text-emerald-50/80 text-pretty">Enter your soil and weather readings to get the best-suited crop, then estimate how much your land can produce.</p>
-        <dl class="mt-8 flex flex-wrap gap-x-10 gap-y-4" id="hero-stats">
-          <div><dt class="text-xs text-emerald-100/60">Crops recommended</dt><dd class="font-display text-3xl font-semibold" id="stat-crops">22</dd></div>
-          <div><dt class="text-xs text-emerald-100/60">Indian states</dt><dd class="font-display text-3xl font-semibold" id="stat-states">30</dd></div>
-          <div><dt class="text-xs text-emerald-100/60">Harvest records</dt><dd class="font-display text-3xl font-semibold" id="stat-rows">19,689</dd></div>
-        </dl>
-      </div>
-
-      <ol class="space-y-3 rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10 backdrop-blur-sm">
-        <li class="flex gap-4 rounded-2xl p-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lime-200 font-semibold text-forest">1</span><div><p class="font-semibold">Test your soil</p><p class="text-sm text-emerald-50/70">N, P, K, pH plus temperature, humidity and rainfall.</p></div></li>
-        <li class="flex gap-4 rounded-2xl p-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15 font-semibold">2</span><div><p class="font-semibold">Get a crop match</p><p class="text-sm text-emerald-50/70">The top 3 crops, ranked by model confidence.</p></div></li>
-        <li class="flex gap-4 rounded-2xl p-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15 font-semibold">3</span><div><p class="font-semibold">Forecast the yield</p><p class="text-sm text-emerald-50/70">Per hectare and in total, by season and state.</p></div></li>
-      </ol>
+<body>
+  <header class="top">
+    <h1 class="brand">Smart Crop Advisor</h1>
+    <div class="tabs" role="tablist" aria-label="Choose a tool">
+      <button class="tab" role="tab" id="tab-recommend" data-tab="recommend" aria-controls="panel-recommend">Find a crop</button>
+      <button class="tab" role="tab" id="tab-yield" data-tab="yield" aria-controls="panel-yield">Estimate harvest</button>
     </div>
   </header>
 
-  <main class="relative mx-auto -mt-20 max-w-6xl space-y-8 px-5 pb-20">
+  <main>
+    <div class="work">
+      <!-- ================= Readings ================= -->
+      <section class="panel" id="panel-recommend" role="tabpanel" aria-labelledby="tab-recommend">
+        <form id="recommend-form" novalidate>
+          <div class="panel-head">
+            <h2>Your field</h2>
+            <button type="button" class="text-btn" id="recommend-sample">Try another example</button>
+          </div>
+          <!-- The N, P and K markers match the grains drawn in the soil -->
+          <div class="reading"><label for="N"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="#f7e7b4"/></svg>Nitrogen</label><div class="amount"><input id="N" name="N" type="number" step="any" min="0" max="300" required><span>kg/ha</span></div></div>
+          <div class="reading"><label for="P"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1 13 12H1Z" fill="#f3a36f"/></svg>Phosphorus</label><div class="amount"><input id="P" name="P" type="number" step="any" min="0" max="300" required><span>kg/ha</span></div></div>
+          <div class="reading"><label for="K"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2h10v10H2Z" fill="#a8d3e6"/></svg>Potassium</label><div class="amount"><input id="K" name="K" type="number" step="any" min="0" max="300" required><span>kg/ha</span></div></div>
+          <div class="reading"><label for="ph">Soil pH</label><div class="amount"><input id="ph" name="ph" type="number" step="any" min="0" max="14" data-step="0.1" required><span></span></div></div>
+          <div class="reading"><label for="temperature">Temperature</label><div class="amount"><input id="temperature" name="temperature" type="number" step="any" min="-10" max="60" data-step="0.5" required><span>°C</span></div></div>
+          <div class="reading"><label for="humidity">Humidity</label><div class="amount"><input id="humidity" name="humidity" type="number" step="any" min="0" max="100" required><span>%</span></div></div>
+          <div class="reading"><label for="rainfall">Rainfall</label><div class="amount"><input id="rainfall" name="rainfall" type="number" step="any" min="0" max="5000" data-max="500" required><span>mm</span></div></div>
+          <p class="error" id="recommend-error" role="alert"></p>
+          <button type="submit" class="go" id="recommend-btn">Find a crop</button>
+        </form>
+      </section>
 
-    <!-- ================= Tabs ================= -->
-    <div class="card p-1.5! sm:p-1.5!">
-      <div class="grid grid-cols-2 gap-1" role="tablist" aria-label="Choose a tool">
-        <button class="tab" role="tab" id="tab-recommend" data-tab="recommend" aria-controls="panel-recommend">🌾 <span>Crop recommendation</span></button>
-        <button class="tab" role="tab" id="tab-yield" data-tab="yield" aria-controls="panel-yield">📈 <span>Yield prediction</span></button>
-      </div>
+      <section class="panel" id="panel-yield" role="tabpanel" aria-labelledby="tab-yield" hidden>
+        <form id="yield-form" novalidate>
+          <div class="panel-head">
+            <h2>Your planting</h2>
+            <button type="button" class="text-btn" id="yield-sample">Use an example</button>
+          </div>
+          <p class="note" id="prefill-note" hidden></p>
+          <div class="fields">
+            <div class="wide"><label for="crop">Crop</label><select id="crop" name="crop" required><option value="">Loading…</option></select></div>
+            <div><label for="season">Season</label><select id="season" name="season" required><option value="">Loading…</option></select></div>
+            <div><label for="state">State</label><select id="state" name="state" required><option value="">Loading…</option></select></div>
+            <div><label for="area">Area <span>(hectares)</span></label><input id="area" name="area" type="number" step="any" min="0.01" max="100000000" placeholder="1000" required></div>
+            <div><label for="yield-rainfall">Yearly rainfall <span>(mm)</span></label><input id="yield-rainfall" name="rainfall" type="number" step="any" min="0" max="10000" placeholder="1200" required></div>
+            <div><label for="fertilizer">Total fertilizer <span>(kg)</span></label><input id="fertilizer" name="fertilizer" type="number" step="any" min="0" max="10000000000" placeholder="130000" aria-describedby="fertilizer-hint" required><p class="hint" id="fertilizer-hint"></p></div>
+            <div><label for="pesticide">Total pesticide <span>(kg)</span></label><input id="pesticide" name="pesticide" type="number" step="any" min="0" max="100000000" placeholder="260" aria-describedby="pesticide-hint" required><p class="hint" id="pesticide-hint"></p></div>
+          </div>
+          <p class="error" id="yield-error" role="alert"></p>
+          <button type="submit" class="go" id="yield-btn">Estimate harvest</button>
+        </form>
+      </section>
+
+      <!-- ================= The field: drawn from the readings ================= -->
+      <section class="scene" id="scene" aria-label="Result">
+        <svg class="rain" id="rain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="say" id="say" aria-live="polite"></div>
+        <svg class="land" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <path d="M-500 250C-300 190-120 215 60 205S330 130 520 178s300 10 480 20 300-30 500 10v200H-500Z" fill="#8fb0b4"/>
+          <path d="M-500 285c220-50 420-20 610-38s330 26 520 4 330-30 870 20v140H-500Z" fill="#5f8f7d"/>
+          <path id="soil" d="M-500 312Q-250 300 0 310t500-2 500 4 500-4v260H-500Z"/>
+          <path d="M-500 400q250-22 500 0t500-4 500 6 500-6v180H-500Z" fill="#1d0d08" opacity=".16"/>
+          <path d="M-500 486q250 20 500-4t500 8 500-8 500 4v90H-500Z" fill="#1d0d08" opacity=".2"/>
+          <g id="grains"></g>
+          <g id="plants"></g>
+        </svg>
+      </section>
     </div>
 
-    <!-- ================= Panel 1: Crop recommendation ================= -->
-    <section id="panel-recommend" role="tabpanel" aria-labelledby="tab-recommend" class="grid gap-6 lg:grid-cols-5">
-      <form id="recommend-form" class="card lg:col-span-3" novalidate>
-        <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="below">
+      <section>
+        <div class="row">
+          <h2>Past results</h2>
           <div>
-            <h2 class="font-display text-2xl font-semibold text-stone-900">Soil and weather</h2>
-            <p class="mt-1 text-sm text-stone-500">Type a value or drag the slider. Not sure? Try a sample.</p>
+            <button type="button" class="text-btn" id="download-csv">Download CSV</button>
+            <button type="button" class="text-btn" id="clear-history">Clear</button>
           </div>
-          <button type="button" class="btn-soft min-h-9! px-3.5! text-xs!" id="recommend-sample">✨ Sample field</button>
         </div>
-
-        <fieldset class="mt-7">
-          <legend class="legend">🧪 Soil nutrients</legend>
-          <div class="grid gap-x-5 gap-y-5 sm:grid-cols-2">
-            <div><label class="label" for="N">Nitrogen (N) <span class="unit">kg/ha</span></label><input class="field" id="N" name="N" type="number" step="any" min="0" max="300" placeholder="e.g. 90" required></div>
-            <div><label class="label" for="P">Phosphorus (P) <span class="unit">kg/ha</span></label><input class="field" id="P" name="P" type="number" step="any" min="0" max="300" placeholder="e.g. 42" required></div>
-            <div><label class="label" for="K">Potassium (K) <span class="unit">kg/ha</span></label><input class="field" id="K" name="K" type="number" step="any" min="0" max="300" placeholder="e.g. 43" required></div>
-            <div><label class="label" for="ph">Soil pH <span class="unit">0–14</span></label><input class="field" id="ph" name="ph" type="number" step="any" min="0" max="14" placeholder="e.g. 6.5" required data-step="0.1"></div>
-          </div>
-        </fieldset>
-
-        <fieldset class="mt-7">
-          <legend class="legend">🌦️ Climate</legend>
-          <div class="grid gap-x-5 gap-y-5 sm:grid-cols-3">
-            <div><label class="label" for="temperature">Temperature <span class="unit">°C</span></label><input class="field" id="temperature" name="temperature" type="number" step="any" min="-10" max="60" placeholder="e.g. 21" required data-step="0.5"></div>
-            <div><label class="label" for="humidity">Humidity <span class="unit">%</span></label><input class="field" id="humidity" name="humidity" type="number" step="any" min="0" max="100" placeholder="e.g. 82" required></div>
-            <div><label class="label" for="rainfall">Rainfall <span class="unit">mm</span></label><input class="field" id="rainfall" name="rainfall" type="number" step="any" min="0" max="5000" placeholder="e.g. 200" required data-max="500"></div>
-          </div>
-        </fieldset>
-
-        <div class="mt-8 flex flex-wrap items-center gap-3 border-t border-stone-100 pt-6">
-          <button type="submit" class="btn-primary" id="recommend-btn">Recommend crop</button>
-          <button type="reset" class="btn-soft">Clear</button>
+        <p class="empty" id="history-empty">Results you run are listed here and saved only in this browser.</p>
+        <div class="scroll" id="history-table">
+          <table>
+            <thead><tr><th>Result</th><th>Tool</th><th>Readings</th><th>When</th></tr></thead>
+            <tbody id="history-body"></tbody>
+          </table>
         </div>
-      </form>
-
-      <div class="lg:col-span-2" id="recommend-result" aria-live="polite">
-        <div class="card flex h-full min-h-80 flex-col items-center justify-center border-dashed text-center">
-          <span class="grid h-16 w-16 place-items-center rounded-2xl bg-emerald-50 text-3xl" aria-hidden="true">🌿</span>
-          <p class="mt-4 font-display text-lg font-semibold text-stone-800">Your recommendation will appear here</p>
-          <p class="mt-1 max-w-xs text-sm text-stone-500">Fill in the readings and press “Recommend crop”.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= Panel 2: Yield prediction ================= -->
-    <section id="panel-yield" role="tabpanel" aria-labelledby="tab-yield" class="grid gap-6 lg:grid-cols-5" hidden>
-      <form id="yield-form" class="card lg:col-span-3" novalidate>
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 class="font-display text-2xl font-semibold text-stone-900">Field details</h2>
-            <p class="mt-1 text-sm text-stone-500">Predict the harvest from crop, season, location and inputs.</p>
-          </div>
-          <button type="button" class="btn-soft min-h-9! px-3.5! text-xs!" id="yield-sample">✨ Sample field</button>
-        </div>
-        <p id="prefill-note" class="mt-5 hidden rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"></p>
-
-        <fieldset class="mt-7">
-          <legend class="legend">📍 Crop and place</legend>
-          <div class="grid gap-5 sm:grid-cols-2">
-            <div><label class="label" for="crop">Crop</label><select class="field" id="crop" name="crop" required><option value="">Loading…</option></select></div>
-            <div><label class="label" for="season">Season</label><select class="field" id="season" name="season" required><option value="">Loading…</option></select></div>
-            <div class="sm:col-span-2"><label class="label" for="state">State</label><select class="field" id="state" name="state" required><option value="">Loading…</option></select></div>
-          </div>
-        </fieldset>
-
-        <fieldset class="mt-7">
-          <legend class="legend">🚜 Land and inputs</legend>
-          <div class="grid gap-5 sm:grid-cols-2">
-            <div><label class="label" for="area">Area <span class="unit">hectares</span></label><input class="field" id="area" name="area" type="number" step="any" min="0.01" max="100000000" placeholder="e.g. 1000" required></div>
-            <div><label class="label" for="yield-rainfall">Annual rainfall <span class="unit">mm</span></label><input class="field" id="yield-rainfall" name="rainfall" type="number" step="any" min="0" max="10000" placeholder="e.g. 1200" required></div>
-            <div><label class="label" for="fertilizer">Fertilizer <span class="unit">kg, total</span></label><input class="field" id="fertilizer" name="fertilizer" type="number" step="any" min="0" max="10000000000" placeholder="e.g. 130000" required><p class="mt-1.5 text-xs text-stone-500" id="fertilizer-hint">Typical: about 130 kg per hectare</p></div>
-            <div><label class="label" for="pesticide">Pesticide <span class="unit">kg, total</span></label><input class="field" id="pesticide" name="pesticide" type="number" step="any" min="0" max="100000000" placeholder="e.g. 260" required><p class="mt-1.5 text-xs text-stone-500" id="pesticide-hint">Typical: about 0.3 kg per hectare</p></div>
-          </div>
-        </fieldset>
-
-        <div class="mt-8 flex flex-wrap items-center gap-3 border-t border-stone-100 pt-6">
-          <button type="submit" class="btn-primary" id="yield-btn">Predict yield</button>
-          <button type="reset" class="btn-soft">Clear</button>
-        </div>
-      </form>
-
-      <div class="lg:col-span-2" id="yield-result" aria-live="polite">
-        <div class="card flex h-full min-h-80 flex-col items-center justify-center border-dashed text-center">
-          <span class="grid h-16 w-16 place-items-center rounded-2xl bg-amber-50 text-3xl" aria-hidden="true">📊</span>
-          <p class="mt-4 font-display text-lg font-semibold text-stone-800">Your yield estimate will appear here</p>
-          <p class="mt-1 max-w-xs text-sm text-stone-500">Choose a crop, season and state, then press “Predict yield”.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= Prediction history (stored in the browser) ================= -->
-    <section class="card">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="font-display text-2xl font-semibold text-stone-900">Prediction history</h2>
-          <p class="mt-1 text-sm text-stone-500">Saved in this browser only, newest first.</p>
-        </div>
-        <div class="flex gap-2">
-          <button type="button" class="btn-soft" id="download-csv">⬇ Download CSV</button>
-          <button type="button" class="btn-soft" id="clear-history">Clear</button>
-        </div>
-      </div>
-      <div class="mt-5 overflow-x-auto">
-        <table class="w-full min-w-[36rem] text-left text-sm">
-          <thead class="text-xs uppercase tracking-wide text-stone-500">
-            <tr class="border-b border-stone-200"><th class="py-2.5 pr-4 font-medium">Time</th><th class="py-2.5 pr-4 font-medium">Type</th><th class="py-2.5 pr-4 font-medium">Inputs</th><th class="py-2.5 font-medium">Result</th></tr>
-          </thead>
-          <tbody id="history-body"></tbody>
-        </table>
-        <p id="history-empty" class="py-10 text-center text-sm text-stone-500">No predictions yet. Your results will be listed here.</p>
-      </div>
-    </section>
-
-    <!-- ================= Model performance ================= -->
-    <section class="card">
-      <h2 class="font-display text-2xl font-semibold text-stone-900">Model performance</h2>
-      <p class="mt-1 text-sm text-stone-500">Measured on a 20% test split the models never saw during training.</p>
-      <div class="mt-6 grid gap-4 sm:grid-cols-2">
-        <div class="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5">
-          <p class="text-sm font-medium text-emerald-800">Crop recommendation · accuracy</p>
-          <p class="mt-1 font-display text-4xl font-semibold text-emerald-950" id="score-accuracy">–</p>
-          <div class="mt-3 h-1.5 rounded-full bg-emerald-100"><div class="bar h-1.5 w-0 rounded-full bg-moss" id="score-accuracy-bar"></div></div>
-          <p class="mt-3 text-xs text-emerald-800/70" id="score-accuracy-note">Random Forest classifier</p>
-        </div>
-        <div class="rounded-2xl border border-amber-100 bg-amber-50/70 p-5">
-          <p class="text-sm font-medium text-amber-800">Yield prediction · R² score</p>
-          <p class="mt-1 font-display text-4xl font-semibold text-amber-950" id="score-r2">–</p>
-          <div class="mt-3 h-1.5 rounded-full bg-amber-100"><div class="bar h-1.5 w-0 rounded-full bg-clay" id="score-r2-bar"></div></div>
-          <p class="mt-3 text-xs text-amber-800/70" id="score-r2-note">Random Forest regressor</p>
-        </div>
-      </div>
-    </section>
+      </section>
+      <section class="trust">
+        <h2>How far to trust it</h2>
+        <p id="trust-crop">The crop model was tested on soil samples it had never seen.</p>
+        <p id="trust-yield">The harvest model was tested on records it had never seen.</p>
+        <p>Both learn from past data, so check a result against local advice before you plant.</p>
+      </section>
+    </div>
   </main>
 
-  <footer class="border-t border-stone-200 bg-white/60">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-stone-500">
-      <p>Built by <span class="font-medium text-stone-700">Rahul Anand</span></p>
-      <a class="font-medium text-moss hover:text-forest" href="https://github.com/itzRahulanand" target="_blank" rel="noopener">GitHub · itzRahulanand</a>
-    </div>
+  <footer>
+    <span>Built by Rahul Anand</span>
+    <a href="https://github.com/itzRahulanand" target="_blank" rel="noopener">GitHub</a>
   </footer>
-
-  <!-- Error toast (hidden until something goes wrong) -->
-  <div id="error-box" role="alert" class="toast pointer-events-none fixed inset-x-0 bottom-5 z-50 mx-auto flex w-[min(92vw,30rem)] translate-y-4 items-start gap-3 rounded-2xl bg-stone-900 px-4 py-3.5 text-sm text-white opacity-0 shadow-xl">
-    <span aria-hidden="true">⚠️</span><p id="error-text" class="flex-1"></p>
-    <button type="button" id="error-close" class="-m-1 rounded-lg p-1 text-stone-400 hover:text-white" aria-label="Dismiss">✕</button>
-  </div>
 
 <script>
 // ============================================================
 // Helpers
 // ============================================================
 const $ = (id) => document.getElementById(id);
-
-// An emoji for each crop the recommender knows
-const EMOJI = {
-  rice: '🌾', maize: '🌽', chickpea: '🫘', kidneybeans: '🫘', pigeonpeas: '🫛', mothbeans: '🫘',
-  mungbean: '🫛', blackgram: '🫘', lentil: '🫘', pomegranate: '🍎', banana: '🍌', mango: '🥭',
-  grapes: '🍇', watermelon: '🍉', muskmelon: '🍈', apple: '🍏', orange: '🍊', papaya: '🥭',
-  coconut: '🥥', cotton: '☁️', jute: '🌿', coffee: '☕',
-};
-// Nicer display names for the dataset's joined-up labels
 const NAMES = { kidneybeans: 'Kidney beans', pigeonpeas: 'Pigeon peas', mothbeans: 'Moth beans', mungbean: 'Mung bean', blackgram: 'Black gram' };
 const prettyName = (c) => NAMES[c] || c.charAt(0).toUpperCase() + c.slice(1);
 const fmt = (n, digits = 2) => Number(n).toLocaleString('en-IN', { maximumFractionDigits: digits });
-
-let lastRecommendation = null; // remembered so the yield form can be prefilled
+const clamp01 = (n) => Math.min(1, Math.max(0, n));
 
 // Call the API. Returns the JSON, or throws an Error with the server's message.
 async function api(path, body) {
@@ -275,123 +246,207 @@ async function api(path, body) {
   return data;
 }
 
-let errorTimer;
-function showError(message) {
-  const box = $('error-box');
-  $('error-text').textContent = message;
-  const show = Boolean(message);
-  box.classList.toggle('opacity-0', !show);
-  box.classList.toggle('translate-y-4', !show);
-  box.classList.toggle('pointer-events-none', !show);
-  clearTimeout(errorTimer);
-  if (show) errorTimer = setTimeout(() => showError(''), 7000);
-}
-$('error-close').addEventListener('click', () => showError(''));
-
-// Show a spinner on a button while a request runs
-function setLoading(button, loading, text) {
-  button.disabled = loading;
-  button.innerHTML = loading
-    ? '<svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg> Working…'
-    : text;
-}
-
 // Read a form into an object, turning number inputs into numbers
 function readForm(form) {
   const data = {};
   for (const el of form.elements) {
-    if (!el.name) continue;
-    data[el.name] = el.type === 'number' ? Number(el.value) : el.value;
+    if (el.name) data[el.name] = el.type === 'number' ? Number(el.value) : el.value;
   }
   return data;
 }
 
-// Animate bars and rings to their target on the next frame
-const animateIn = (root) => requestAnimationFrame(() => requestAnimationFrame(() => {
-  root.querySelectorAll('.bar[data-width]').forEach((b) => { b.style.width = b.dataset.width + '%'; });
-  root.querySelectorAll('.ring[data-offset]').forEach((c) => { c.style.strokeDashoffset = c.dataset.offset; });
-}));
+// Validate, call the API with the button busy, and show any error above the button
+function onSubmit(name, run) {
+  const form = $(name + '-form'), btn = $(name + '-btn'), error = $(name + '-error');
+  const label = btn.textContent;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.textContent = '';
+    if (!form.reportValidity()) return; // browser shows which field is wrong
+    btn.disabled = true;
+    btn.textContent = 'Working…';
+    try {
+      await run(readForm(form));
+      if (matchMedia('(max-width: 900px)').matches) $('scene').scrollIntoView({ behavior: 'smooth' });
+    } catch (err) {
+      error.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  });
+}
+
+// ============================================================
+// Drawing the field
+// ============================================================
+const GROUND = 312;
+// Same "random" layout on every visit
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// [shape, fruit or flower colour] for each crop, matched on the start of its name in either dataset
+const PLANTS = [
+  [/^(rice|wheat|barley)/i, 'grass', '#e2b33c'], [/^maize/i, 'grass', '#f2c230'],
+  [/^(jowar|bajra|ragi|small millets|other cereals|sugarcane|jute|mesta|sannhamp)/i, 'grass', '#b98544'],
+  [/^cotton/i, 'bush', '#ffffff'], [/^(coffee|dry chillies)/i, 'bush', '#c4281f'],
+  [/^(coconut|arecanut)/i, 'palm', '#8a5a2c'], [/^banana/i, 'palm', '#f4cf3a'], [/^papaya/i, 'palm', '#ee9a2f'],
+  [/^mango/i, 'tree', '#f2a72c'], [/^apple/i, 'tree', '#cf3428'], [/^orange/i, 'tree', '#f08a1d'],
+  [/^pomegranate/i, 'tree', '#b3243f'], [/^cashew/i, 'tree', '#e8b04a'],
+  [/^grapes/i, 'bush', '#6b3a78'], [/^watermelon/i, 'vine', '#2f6b35'], [/^muskmelon/i, 'vine', '#e6c47a'],
+];
+const LEAF = ['#2f7a3b', '#3f9148', '#276631'];
+const SPACING = { grass: 52, bush: 105, tree: 235, palm: 195, vine: 170 };
+
+// Each shape is drawn standing on (0, 0)
+const DRAW = {
+  grass(color) {
+    const h = 135 + rnd() * 35;
+    let s = '';
+    for (const lean of [-46, -26, 24, 44]) {
+      s += `<path d="M-3 0Q${lean * .25} ${-h * .62} ${lean} ${-h * (.5 + rnd() * .2)}Q${lean * .45} ${-h * .5} 4 0Z" fill="${LEAF[Math.floor(rnd() * 3)]}"/>`;
+    }
+    s += `<path d="M0 0Q2 ${-h * .6} 10 ${-h}" fill="none" stroke="${LEAF[2]}" stroke-width="4"/>`;
+    for (let i = 0; i < 6; i++) s += `<ellipse cx="${10 + (i % 2 ? 6 : -4) + i}" cy="${-h + 20 - i * 8}" rx="4.5" ry="8" fill="${color}" transform="rotate(${i % 2 ? 24 : -18} ${10 + i} ${-h + 20 - i * 8})"/>`;
+    return s;
+  },
+  bush(color) {
+    let s = `<path d="M0 0V-112M0-34-30-66M0-48 32-84M0-78-24-104" fill="none" stroke="#4c6a35" stroke-width="5" stroke-linecap="round"/>`;
+    const spots = [[-34, -68], [34, -86], [-26, -108], [0, -124], [-14, -50], [18, -58], [20, -112], [-44, -88]];
+    spots.forEach(([x, y], i) => { s += `<ellipse cx="${x}" cy="${y}" rx="21" ry="12" fill="${LEAF[i % 3]}" transform="rotate(${x < 0 ? 28 : -28} ${x} ${y})"/>`; });
+    spots.slice(0, 5).forEach(([x, y]) => { s += `<circle cx="${x + 5}" cy="${y + 9}" r="7" fill="${color}"/>`; });
+    return s;
+  },
+  tree(color) {
+    let s = `<path d="M-9 0Q-4-50-7-100H8Q4-50 11 0Z" fill="#6b4a33"/>`;
+    [[-46, -122, 44], [44, -124, 46], [0, -168, 52], [0, -112, 46]].forEach(([x, y, r], i) => { s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${LEAF[i % 3]}"/>`; });
+    [[-56, -108], [-26, -146], [12, -186], [34, -136], [60, -112], [2, -108], [-30, -92]].forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="9" fill="${color}"/>`; });
+    return s;
+  },
+  palm(color) {
+    let s = `<path d="M-8 0Q4-90-3-176H7Q14-90 9 0Z" fill="#8b6a48"/>`;
+    [[-92, -150], [-74, -206], [-22, -236], [38, -232], [84, -196], [92, -140]].forEach(([x, y], i) => { s += `<path d="M2-176Q${x * .5} ${y - 26} ${x} ${y}Q${x * .45} ${y + 12} 2-176Z" fill="${LEAF[i % 3]}"/>`; });
+    [[-9, -164], [10, -162], [0, -152]].forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="9" fill="${color}"/>`; });
+    return s;
+  },
+  vine(color) {
+    let s = `<path d="M-76-8Q-40-44 0-12T76-14" fill="none" stroke="#4c6a35" stroke-width="5"/>`;
+    [[-62, -26], [-30, -38], [8, -32], [40, -36], [68, -26]].forEach(([x, y], i) => { s += `<ellipse cx="${x}" cy="${y}" rx="22" ry="15" fill="${LEAF[i % 3]}"/>`; });
+    return s + `<ellipse cx="-14" cy="-18" rx="29" ry="22" fill="${color}"/><ellipse cx="52" cy="-13" rx="21" ry="16" fill="${color}"/>`;
+  },
+};
+
+function plant(crop) {
+  if (!crop) { $('plants').innerHTML = ''; return; }
+  const [, shape, color] = PLANTS.find(([re]) => re.test(crop)) || [null, 'bush', '#d9c04c']; // pulses and spices are bushes
+  const gap = SPACING[shape];
+  let out = '';
+  // Start at the centre so narrow screens, which crop the sides, always show a plant
+  for (let i = -Math.ceil(800 / gap); i * gap <= 800; i++) {
+    const x = 500 + i * gap, size = .88 + rnd() * .22;
+    const root = 30 + rnd() * 34;
+    out += `<g transform="translate(${x} ${GROUND}) scale(${size.toFixed(2)})">
+      <path d="M0-2V${root + 18}M0 8Q-14 20-20 ${root}M0 12Q14 24 22 ${root - 6}" fill="none" stroke="#e6cfae" stroke-width="2.5" stroke-linecap="round" opacity=".75"/>
+      <g class="grow" style="animation-delay:${Math.abs(i) * Math.min(90, gap)}ms">${DRAW[shape](color)}</g></g>`;
+  }
+  $('plants').innerHTML = out;
+}
+
+// Grains and rain are drawn once; readings decide how many are visible
+const GRAINS = {
+  N: (x, y) => `<circle class="grain" cx="${x}" cy="${y}" r="5" fill="#f7e7b4"/>`,
+  P: (x, y) => `<path class="grain" d="M${x} ${y - 6}l6 11h-12Z" fill="#f3a36f"/>`,
+  K: (x, y) => `<path class="grain" d="M${x - 4.5} ${y - 4.5}h9v9h-9Z" fill="#a8d3e6"/>`,
+};
+$('grains').innerHTML = Object.entries(GRAINS).map(([k, draw]) =>
+  `<g id="grains-${k}">${Array.from({ length: 75 }, () => draw(Math.round(rnd() * 1000), Math.round(345 + rnd() * 205))).join('')}</g>`).join('');
+$('rain').innerHTML = Array.from({ length: 110 }, () => { const x = rnd() * 104, y = rnd() * 80; return `<line x1="${x}" y1="${y}" x2="${x - 1}" y2="${y + 5}"/>`; }).join('');
+
+const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')})`;
+const showFirst = (nodes, count) => [...nodes].forEach((n, i) => n.classList.toggle('on', i < count));
+
+function drawField() {
+  const value = (id) => Number($(id).value);
+  // Cold blue, then pale blue at 22 °C, then hot yellow from 32 °C. All stay light so the dark text is always readable.
+  const t = value('temperature'), mild = [209, 231, 240];
+  $('scene').style.setProperty('--sky', t < 22 ? mix([168, 203, 228], mild, clamp01((t - 8) / 14)) : mix(mild, [255, 214, 128], clamp01((t - 22) / 10)));
+  // Acid soil is red laterite, neutral is dark loam, alkaline is pale
+  const ph = value('ph');
+  $('soil').style.fill = ph < 7 ? mix([150, 58, 32], [98, 62, 42], clamp01((ph - 4.5) / 2.5)) : mix([98, 62, 42], [140, 112, 82], clamp01((ph - 7) / 2));
+  for (const k of ['N', 'P', 'K']) showFirst($('grains-' + k).children, value(k) / 2);
+  showFirst($('rain').children, value('rainfall') / 3);
+}
+
+// ============================================================
+// What the field says: one message and one crop per tool
+// ============================================================
+const scenes = {
+  recommend: { title: 'What will grow here?', lines: ['Set your soil and weather readings, then find the best match among 22 crops.'] },
+  yield: { title: 'How much will it give?', lines: ['Choose a crop, a place and your inputs to estimate the harvest.'] },
+};
+let current = 'recommend';
+
+function renderScene() {
+  const { title, lines, crop, action } = scenes[current];
+  const heading = document.createElement('h2');
+  heading.textContent = title;
+  const parts = [heading, ...lines.map((line) => Object.assign(document.createElement('p'), { textContent: line }))];
+  if (action) {
+    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'go', id: 'link-yield', textContent: action.label });
+    btn.addEventListener('click', action.run);
+    parts.push(btn);
+  }
+  $('say').replaceChildren(...parts);
+  plant(crop);
+}
 
 // ============================================================
 // Tabs (click, plus arrow keys as the ARIA tabs pattern expects)
 // ============================================================
 const tabs = [...document.querySelectorAll('.tab')];
 function showTab(name) {
+  current = name;
   tabs.forEach((tab) => {
     const active = tab.dataset.tab === name;
     tab.setAttribute('aria-selected', active);
     tab.tabIndex = active ? 0 : -1;
-    tab.className = 'tab flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-semibold transition outline-none focus-visible:ring-4 focus-visible:ring-moss/25 ' +
-      (active ? 'bg-forest text-white shadow-md shadow-forest/20' : 'text-stone-600 hover:bg-stone-100');
+    $('panel-' + tab.dataset.tab).hidden = !active;
   });
-  // The hidden attribute always wins over the grid class (Tailwind's preflight makes it !important)
-  $('panel-recommend').hidden = name !== 'recommend';
-  $('panel-yield').hidden = name !== 'yield';
+  renderScene();
 }
 tabs.forEach((tab, i) => {
   tab.addEventListener('click', () => showTab(tab.dataset.tab));
   tab.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    const next = tabs[(i + 1) % tabs.length]; // two tabs, so both arrows go to the other one
     showTab(next.dataset.tab);
     next.focus();
   });
 });
 
 // ============================================================
-// Sliders under the soil inputs, kept in sync with the number box
+// Find a crop
 // ============================================================
-document.querySelectorAll('#recommend-form input[type=number]').forEach((box) => {
+// A slider under each number box, kept in sync with it
+const boxes = [...document.querySelectorAll('#recommend-form input[type=number]')];
+boxes.forEach((box) => {
   const range = document.createElement('input');
   Object.assign(range, { type: 'range', min: box.min, max: box.dataset.max || box.max, step: box.dataset.step || 1, tabIndex: -1 });
   range.setAttribute('aria-hidden', 'true'); // the number box is the accessible control
-  range.value = (Number(range.min) + Number(range.max)) / 2;
-  range.addEventListener('input', () => { box.value = range.value; });
-  box.addEventListener('input', () => { if (box.value !== '') range.value = box.value; });
-  box.after(range);
+  const fill = () => range.style.setProperty('--p', (range.value - range.min) / (range.max - range.min) * 100 + '%');
+  range.addEventListener('input', () => { box.value = range.value; fill(); readingsChanged(); });
+  box.addEventListener('input', () => { range.value = box.value || range.min; fill(); readingsChanged(); });
+  box.closest('.reading').append(range);
 });
-const syncSliders = () => document.querySelectorAll('#recommend-form input[type=number]').forEach((box) => box.dispatchEvent(new Event('input')));
 
-// ============================================================
-// Load dropdowns and model scores when the page opens
-// ============================================================
-function fillSelect(select, values, placeholder) {
-  select.innerHTML = '';
-  select.append(new Option(placeholder, ''));
-  values.forEach((v) => select.append(new Option(v, v)));
+// A result only describes the readings it was run with, so drop it when they change
+function readingsChanged() {
+  drawField();
+  if (!scenes.recommend.crop) return;
+  scenes.recommend = { title: 'What will grow here now?', lines: ['The readings changed. Find a crop again to update the match.'] };
+  renderScene();
 }
 
-function setStatus(ok) {
-  $('api-dot').className = 'h-2 w-2 rounded-full ' + (ok ? 'bg-lime-300 shadow-[0_0_0_3px_rgb(190_242_100/.25)]' : 'bg-red-400');
-  $('api-text').textContent = ok ? 'Models online' : 'Server offline';
-}
-
-async function loadOptions() {
-  try {
-    const opts = await api('/options');
-    setStatus(true);
-    fillSelect($('crop'), opts.yield_crops, 'Select a crop');
-    fillSelect($('season'), opts.seasons, 'Select a season');
-    fillSelect($('state'), opts.states, 'Select a state');
-    $('stat-crops').textContent = Object.keys(EMOJI).length;
-    $('stat-states').textContent = opts.states.length;
-    $('stat-rows').textContent = fmt(opts.rows.yield);
-    $('score-accuracy').textContent = (opts.scores.crop_accuracy * 100).toFixed(1) + '%';
-    $('score-r2').textContent = opts.scores.yield_r2.toFixed(3);
-    $('score-accuracy-bar').dataset.width = opts.scores.crop_accuracy * 100;
-    $('score-r2-bar').dataset.width = opts.scores.yield_r2 * 100;
-    $('score-accuracy-note').textContent = `Random Forest classifier · ${fmt(opts.rows.crop)} soil samples`;
-    $('score-r2-note').textContent = `Random Forest regressor · ${fmt(opts.rows.yield)} harvest records`;
-    animateIn(document);
-  } catch (err) {
-    setStatus(false);
-    showError(err.message + ' Please refresh the page.');
-  }
-}
-
-// ============================================================
-// Crop recommendation
-// ============================================================
 // Real rows from the dataset, so the demo gives a confident answer
 const SOIL_SAMPLES = [
   { N: 90, P: 42, K: 43, temperature: 20.9, humidity: 82, ph: 6.5, rainfall: 203 },     // rice
@@ -402,152 +457,106 @@ const SOIL_SAMPLES = [
   { N: 2, P: 40, K: 27, temperature: 29.7, humidity: 47.5, ph: 5.95, rainfall: 90.1 },  // mango
 ];
 let sampleIndex = 0;
-$('recommend-sample').addEventListener('click', () => {
+function loadSample() {
   const sample = SOIL_SAMPLES[sampleIndex++ % SOIL_SAMPLES.length];
   for (const key in sample) $(key).value = sample[key];
-  syncSliders();
-});
-$('recommend-form').addEventListener('reset', () => setTimeout(() => document.querySelectorAll('#recommend-form input[type=range]').forEach((r) => { r.value = (Number(r.min) + Number(r.max)) / 2; })));
-
-$('recommend-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const form = e.target;
-  if (!form.reportValidity()) return; // browser shows which field is wrong
-  const btn = $('recommend-btn');
-  const input = readForm(form);
-  showError('');
-  setLoading(btn, true);
-  try {
-    const result = await api('/recommend', input);
-    lastRecommendation = { ...result, rainfall: input.rainfall };
-    renderRecommendation(result);
-    addHistory('Recommendation',
-      `N ${input.N}, P ${input.P}, K ${input.K}, ${input.temperature}°C, ${input.humidity}%, pH ${input.ph}, ${input.rainfall} mm`,
-      `${prettyName(result.crop)} (${(result.confidence * 100).toFixed(0)}%)`);
-  } catch (err) {
-    showError(err.message);
-  } finally {
-    setLoading(btn, false, 'Recommend crop');
-  }
-});
-
-function renderRecommendation(r) {
-  const pct = Math.round(r.confidence * 100);
-  const circumference = 2 * Math.PI * 42;
-  const bars = r.top3.map((t, i) => `
-    <li>
-      <div class="flex justify-between text-sm"><span class="${i ? 'text-stone-600' : 'font-medium text-stone-900'}">${EMOJI[t.crop] || '🌱'} ${prettyName(t.crop)}</span><span class="tabular-nums text-stone-500">${(t.probability * 100).toFixed(1)}%</span></div>
-      <div class="mt-1.5 h-2 rounded-full bg-stone-100"><div class="bar h-2 w-0 rounded-full ${i ? 'bg-stone-300' : 'bg-moss'}" data-width="${t.probability * 100}"></div></div>
-    </li>`).join('');
-
-  // The link to the yield model: a button if we have yield data for this crop, a note if not
-  const link = r.yield_available
-    ? `<button type="button" id="link-yield" class="btn-primary mt-7 w-full">Predict yield for ${prettyName(r.crop)} →</button>`
-    : `<p class="mt-7 rounded-xl bg-stone-100 px-4 py-3 text-sm text-stone-600">Yield data isn't available for ${prettyName(r.crop)} yet, so yield prediction can't be offered for this crop.</p>`;
-
-  $('recommend-result').innerHTML = `
-    <div class="card rise h-full">
-      <p class="text-xs font-semibold uppercase tracking-[0.12em] text-moss">Best crop for your field</p>
-      <div class="mt-5 flex items-center gap-5">
-        <div class="relative h-28 w-28 shrink-0">
-          <svg viewBox="0 0 100 100" class="h-full w-full -rotate-90" aria-hidden="true">
-            <circle cx="50" cy="50" r="42" fill="none" stroke="#e7e5e4" stroke-width="8"/>
-            <circle class="ring" cx="50" cy="50" r="42" fill="none" stroke="var(--color-moss)" stroke-width="8" stroke-linecap="round"
-              stroke-dasharray="${circumference}" stroke-dashoffset="${circumference}" data-offset="${circumference * (1 - r.confidence)}"/>
-          </svg>
-          <span class="absolute inset-0 grid place-items-center text-4xl" aria-hidden="true">${EMOJI[r.crop] || '🌱'}</span>
-        </div>
-        <div>
-          <h3 class="font-display text-4xl font-semibold text-stone-900">${prettyName(r.crop)}</h3>
-          <p class="mt-1 text-sm text-stone-500"><span class="font-semibold text-stone-800">${pct}%</span> confidence</p>
-        </div>
-      </div>
-      <h4 class="mt-8 text-sm font-semibold text-stone-700">Top 3 matches</h4>
-      <ul class="mt-3 space-y-3.5">${bars}</ul>
-      ${link}
-    </div>`;
-  animateIn($('recommend-result'));
-
-  const linkBtn = $('link-yield');
-  if (linkBtn) linkBtn.addEventListener('click', () => openYieldFor(r.yield_crop, lastRecommendation.rainfall, r.crop));
+  boxes.forEach((box) => box.dispatchEvent(new Event('input')));
 }
+$('recommend-sample').addEventListener('click', loadSample);
 
-// Switch to the yield tab with the crop and rainfall already filled in
-function openYieldFor(yieldCrop, rainfall, originalName) {
-  showTab('yield');
+onSubmit('recommend', async (input) => {
+  const r = await api('/recommend', input);
+  const name = prettyName(r.crop);
+  const pct = Math.round(r.confidence * 100);
+  const others = r.top3.slice(1).filter((t) => t.probability >= 0.01).map((t) => `${prettyName(t.crop).toLowerCase()} (${Math.round(t.probability * 100)}%)`);
+  const lines = [`A ${pct}% match for your soil and weather.`];
+  if (others.length) lines.push(`Also possible: ${others.join(' and ')}.`);
+  if (!r.yield_available) lines.push(`There is no harvest data for ${name.toLowerCase()}, so its yield can't be estimated.`);
+  scenes.recommend = {
+    title: name, lines, crop: r.crop,
+    action: r.yield_available && { label: 'Estimate harvest', run: () => openYieldFor(r.yield_crop, input.rainfall) },
+  };
+  renderScene();
+  addHistory('Find a crop',
+    `N ${input.N}, P ${input.P}, K ${input.K}, ${input.temperature}°C, ${input.humidity}%, pH ${input.ph}, ${input.rainfall} mm`,
+    `${name} (${pct}%)`);
+});
+
+// Switch to the harvest tool with the crop and rainfall already filled in
+function openYieldFor(yieldCrop, rainfall) {
   $('crop').value = yieldCrop;
   $('yield-rainfall').value = rainfall;
-  const note = $('prefill-note');
-  note.textContent = `Prefilled from your recommendation: ${prettyName(originalName)} (listed as “${yieldCrop}” in the yield data) and ${rainfall} mm rainfall. The yield model uses yearly rainfall, so change it if your annual total is different. Then choose a season and state.`;
-  note.classList.remove('hidden');
-  $('panel-yield').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('prefill-note').textContent = `${yieldCrop} and ${rainfall} mm of rain are filled in from your field. This tool expects rain for the whole year, so raise it if your yearly total is higher.`;
+  $('prefill-note').hidden = false;
+  scenes.yield = { title: 'How much will it give?', lines: ['Add a season, a place and your inputs to estimate the harvest.'], crop: yieldCrop };
+  showTab('yield');
   $('season').focus({ preventScroll: true });
+  $('panel-yield').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // ============================================================
-// Yield prediction
+// Estimate harvest
 // ============================================================
-// Live "kg per hectare" hints, since the model wants totals but people think per hectare
+// The model wants totals but people think per hectare, so show both
 function updateHints() {
   const area = Number($('area').value);
   for (const [id, typical] of [['fertilizer', '130'], ['pesticide', '0.3']]) {
     const total = $(id).value;
     $(id + '-hint').textContent = area > 0 && total !== ''
-      ? `≈ ${fmt(Number(total) / area)} kg per hectare (typical: ${typical})`
-      : `Typical: about ${typical} kg per hectare`;
+      ? `${fmt(Number(total) / area)} kg per hectare (typical: ${typical})`
+      : `Typical: ${typical} kg per hectare`;
   }
 }
-['area', 'fertilizer', 'pesticide'].forEach((id) => $(id).addEventListener('input', updateHints));
+$('yield-form').addEventListener('input', () => {
+  updateHints();
+  if (!scenes.yield.done) return;
+  scenes.yield = { title: 'How much will it give now?', lines: ['The details changed. Estimate the harvest again to update it.'], crop: $('crop').value };
+  renderScene();
+});
 
 $('yield-sample').addEventListener('click', () => {
   const sample = { crop: 'Rice', season: 'Kharif', state: 'Punjab', area: 1000, 'yield-rainfall': 650, fertilizer: 130000, pesticide: 260 };
   for (const id in sample) $(id).value = sample[id];
-  updateHints();
+  $('prefill-note').hidden = true;
+  $('yield-form').dispatchEvent(new Event('input'));
 });
-$('yield-form').addEventListener('reset', () => { $('prefill-note').classList.add('hidden'); setTimeout(updateHints); });
 
-$('yield-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const form = e.target;
-  if (!form.reportValidity()) return;
-  const btn = $('yield-btn');
-  const input = readForm(form);
-  showError('');
-  setLoading(btn, true);
+onSubmit('yield', async (input) => {
+  const r = await api('/yield', input);
+  const digits = r.unit === 'nuts' ? 0 : 2; // coconut is counted in nuts in the source data
+  scenes.yield = {
+    title: `${fmt(r.yield_per_hectare, digits)} ${r.unit}`, crop: input.crop, done: true,
+    lines: [`per hectare of ${input.crop} in ${input.state}.`, `${fmt(r.total_production, r.total_production < 100 ? digits : 0)} ${r.unit} in total from ${fmt(input.area)} hectares. Season: ${input.season}.`],
+  };
+  renderScene();
+  addHistory('Estimate harvest',
+    `${input.crop}, ${input.season}, ${input.state}, ${fmt(input.area)} ha, ${fmt(input.rainfall)} mm`,
+    `${fmt(r.yield_per_hectare, 3)} ${r.unit}/ha, total ${fmt(r.total_production)} ${r.unit}`);
+});
+
+// ============================================================
+// Load dropdowns and model scores when the page opens
+// ============================================================
+function fillSelect(select, values, placeholder) {
+  select.replaceChildren(new Option(placeholder, ''), ...values.map((v) => new Option(v, v)));
+}
+
+async function loadOptions() {
   try {
-    const r = await api('/yield', input);
-    renderYield(r, input);
-    addHistory('Yield',
-      `${input.crop}, ${input.season}, ${input.state}, ${fmt(input.area)} ha, ${fmt(input.rainfall)} mm`,
-      `${fmt(r.yield_per_hectare, 3)} ${r.unit}/ha, total ${fmt(r.total_production)} ${r.unit}`);
+    const opts = await api('/options');
+    fillSelect($('crop'), opts.yield_crops, 'Choose a crop');
+    fillSelect($('season'), opts.seasons, 'Choose a season');
+    fillSelect($('state'), opts.states, 'Choose a state');
+    const { crop_accuracy: accuracy, yield_r2: r2 } = opts.scores;
+    $('trust-crop').innerHTML = `The crop model picked the right crop for <strong>${(accuracy * 100).toFixed(1)}%</strong> of test samples it had never seen. The data holds ${fmt(opts.rows.crop)} samples.`;
+    $('trust-yield').innerHTML = `The harvest model explains <strong>${(r2 * 100).toFixed(1)}%</strong> of the variation in yield (R²) on unseen records. The data holds ${fmt(opts.rows.yield)} records from ${opts.states.length} states.`;
   } catch (err) {
-    showError(err.message);
-  } finally {
-    setLoading(btn, false, 'Predict yield');
+    $('recommend-error').textContent = $('yield-error').textContent = `${err.message} Then refresh the page.`;
   }
-});
-
-function renderYield(r, input) {
-  const nuts = r.unit === 'nuts';
-  $('yield-result').innerHTML = `
-    <div class="card rise h-full">
-      <p class="text-xs font-semibold uppercase tracking-[0.12em] text-clay">Expected yield · ${r.crop}</p>
-      <p class="mt-4 font-display text-6xl font-semibold tracking-tight text-stone-900 tabular-nums">${fmt(r.yield_per_hectare, nuts ? 0 : 2)}</p>
-      <p class="mt-1 text-stone-500">${r.unit} per hectare</p>
-      <div class="mt-7 rounded-2xl border border-amber-100 bg-amber-50/70 p-5">
-        <p class="text-sm text-amber-800">Total production on ${fmt(input.area)} ha</p>
-        <p class="mt-1 font-display text-3xl font-semibold text-amber-950 tabular-nums">${fmt(r.total_production, 0)} <span class="text-lg font-medium">${r.unit}</span></p>
-      </div>
-      <dl class="mt-5 grid grid-cols-2 gap-3 text-sm">
-        <div class="rounded-xl bg-stone-50 px-3.5 py-2.5"><dt class="text-xs text-stone-500">Season</dt><dd class="font-medium text-stone-800">${input.season}</dd></div>
-        <div class="rounded-xl bg-stone-50 px-3.5 py-2.5"><dt class="text-xs text-stone-500">State</dt><dd class="font-medium text-stone-800">${input.state}</dd></div>
-      </dl>
-      ${nuts ? '<p class="mt-4 text-xs text-stone-500">Coconut is measured in nuts in the source data.</p>' : ''}
-    </div>`;
 }
 
 // ============================================================
-// Prediction history in localStorage (stands in for a database)
+// Past results in localStorage (stands in for a database)
 // ============================================================
 const HISTORY_KEY = 'smart-crop-advisor-history';
 const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; } };
@@ -557,50 +566,35 @@ function addHistory(type, inputs, result) {
   history.unshift({ time: new Date().toLocaleString('en-IN'), type, inputs, result });
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50))); // keep the latest 50
-  } catch { /* storage full or blocked (private mode): the prediction still shows, it just isn't saved */ }
+  } catch { /* storage full or blocked (private mode): the result still shows, it just isn't saved */ }
   renderHistory();
 }
 
 function renderHistory() {
   const history = loadHistory();
-  const body = $('history-body');
-  body.innerHTML = '';
-  history.forEach((h) => {
+  $('history-body').replaceChildren(...history.map((h) => {
     const row = document.createElement('tr');
-    row.className = 'border-b border-stone-100 last:border-0 align-top';
     // textContent (not innerHTML) so stored text is never run as HTML
-    [h.time, h.type, h.inputs, h.result].forEach((value, i) => {
-      const cell = document.createElement('td');
-      cell.className = 'py-3 pr-4 ' + (i === 3 ? 'font-medium text-stone-800' : 'text-stone-600');
-      if (i === 1) {
-        const badge = document.createElement('span');
-        badge.className = 'rounded-full px-2.5 py-1 text-xs font-medium ' + (value === 'Yield' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900');
-        badge.textContent = value;
-        cell.append(badge);
-      } else {
-        cell.textContent = value;
-      }
-      row.append(cell);
-    });
-    body.append(row);
-  });
-  $('history-empty').classList.toggle('hidden', history.length > 0);
+    for (const value of [h.result, h.type, h.inputs, h.time]) row.append(Object.assign(document.createElement('td'), { textContent: value }));
+    return row;
+  }));
+  $('history-empty').hidden = history.length > 0;
+  $('history-table').hidden = !history.length;
+  $('download-csv').hidden = $('clear-history').hidden = !history.length;
 }
 
 $('clear-history').addEventListener('click', () => {
-  if (!loadHistory().length || !confirm('Clear all saved predictions?')) return;
+  if (!confirm('Clear all past results?')) return;
   localStorage.removeItem(HISTORY_KEY);
   renderHistory();
 });
 
 $('download-csv').addEventListener('click', () => {
-  const history = loadHistory();
-  if (!history.length) { showError('There is no history to download yet.'); return; }
   const quote = (v) => `"${String(v).replace(/"/g, '""')}"`; // CSV-safe: wrap in quotes, double any quotes inside
-  const lines = [['Time', 'Type', 'Inputs', 'Result'], ...history.map((h) => [h.time, h.type, h.inputs, h.result])];
+  const lines = [['Time', 'Type', 'Inputs', 'Result'], ...loadHistory().map((h) => [h.time, h.type, h.inputs, h.result])];
   const csv = lines.map((line) => line.map(quote).join(',')).join('\n');
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); // BOM so Excel reads °C correctly
+  link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); // BOM so Excel reads °C correctly
   link.download = 'crop-predictions.csv';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000); // revoking at once can cancel the download in some browsers
@@ -609,7 +603,9 @@ $('download-csv').addEventListener('click', () => {
 // ============================================================
 // Start
 // ============================================================
+loadSample(); // open on a real example, so the field is never blank
 showTab('recommend');
+updateHints();
 renderHistory();
 loadOptions();
 </script>
