@@ -239,9 +239,11 @@ async function api(path, body) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     } : undefined);
   } catch {
-    throw new Error('Could not reach the server. Check your connection and try again.');
+    throw new Error('Could not reach the server. Check your connection, then refresh the page.');
   }
   const data = await res.json().catch(() => ({}));
+  // A 404/405 without our JSON means a plain file server (such as VS Code Live Preview) is serving this page
+  if (!data.detail && (res.status === 404 || res.status === 405)) throw new Error('This page was opened without its prediction server. Run "uvicorn app.main:app" and open http://localhost:8000 instead.');
   if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
   return data;
 }
@@ -551,7 +553,7 @@ async function loadOptions() {
     $('trust-crop').innerHTML = `The crop model picked the right crop for <strong>${(accuracy * 100).toFixed(1)}%</strong> of test samples it had never seen. The data holds ${fmt(opts.rows.crop)} samples.`;
     $('trust-yield').innerHTML = `The harvest model explains <strong>${(r2 * 100).toFixed(1)}%</strong> of the variation in yield (R²) on unseen records. The data holds ${fmt(opts.rows.yield)} records from ${opts.states.length} states.`;
   } catch (err) {
-    $('recommend-error').textContent = $('yield-error').textContent = `${err.message} Then refresh the page.`;
+    $('recommend-error').textContent = $('yield-error').textContent = err.message;
   }
 }
 
