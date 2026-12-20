@@ -4,6 +4,8 @@ A web app that helps farmers answer two questions: **what should I grow, and how
 
 It uses machine learning trained on 2,200 soil samples and 19,689 real harvest records from India (1997 to 2020).
 
+**🔗 Live demo: [smart-crop-advisor-nine.vercel.app](https://smart-crop-advisor-nine.vercel.app)**
+
 ![Find a crop page](docs/find-a-crop.jpg)
 
 ## What it does
@@ -66,7 +68,7 @@ This model predicts a number, not a class, so accuracy and F1 score do not apply
 | Machine learning | Python, scikit-learn, pandas, NumPy |
 | API | FastAPI, Pydantic |
 | Website | HTML, CSS and JavaScript (no framework) |
-| Hosting | Ready for Vercel |
+| Hosting | Vercel |
 
 ## Run it on your computer
 
@@ -125,6 +127,7 @@ smart-crop-advisor/
 ├── docs/              screenshots
 ├── train.py           trains the models
 ├── test_app.py        checks the top 3 logic
+├── vercel.json        hosting settings
 └── requirements.txt   Python packages
 ```
 

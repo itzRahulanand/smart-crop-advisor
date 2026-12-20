@@ -126,6 +126,7 @@ def predict_yield(data: YieldInput):
     }
 
 
-# Serve the page and its photos when running locally. On Vercel the CDN serves public/, and the folder may not
-# exist next to this function, so don't check for it at startup.
-app.mount("/", StaticFiles(directory=ROOT / "public", html=True, check_dir=False))
+# Serve the page and its photos when running locally. On Vercel the CDN serves public/, and the folder doesn't
+# exist next to this function.
+if (ROOT / "public").is_dir():
+    app.mount("/", StaticFiles(directory=ROOT / "public", html=True))
