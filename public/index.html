@@ -374,7 +374,10 @@ function onSubmit(name, run) {
     btn.disabled = true;
     btn.textContent = 'Working…';
     try {
-      await run(readForm(form));
+      const input = readForm(form);
+      await run(input);
+      // Changed while waiting for the answer: the result on screen is for the earlier values
+      if (JSON.stringify(readForm(form)) !== JSON.stringify(input)) markStale(name, 'You changed a value while this was loading. Run it again to update this result.');
       if (matchMedia('(max-width: 1020px)').matches) $(name + '-result').scrollIntoView({ behavior: 'smooth' });
     } catch (err) {
       error.textContent = err.message;
