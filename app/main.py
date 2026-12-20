@@ -10,7 +10,8 @@ import joblib
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent  # the project folder
@@ -94,6 +95,7 @@ def recommend(data: SoilInput):
         "top3": top3,
         "yield_available": yield_crop is not None,
         "yield_crop": yield_crop,
+        "usual_ranges": metadata["crop_ranges"][best],  # [low, high] per reading, middle 80% of samples
     }
 
 
@@ -109,20 +111,21 @@ def predict_yield(data: YieldInput):
             raise HTTPException(status_code=400, detail=f"Unknown {name}: '{value}'. Pick one from /api/options.")
 
     # Same column order as train.py: Crop, Season, State, Area, Annual_Rainfall, Fertilizer, Pesticide
-    row = np.array([[data.crop, data.season, data.state, data.area, data.rainfall, data.fertilizer, data.pesticide]], dtype=object)
-    predicted = max(float(yield_model.predict(row)[0]), 0.0)  # a yield can't be negative
+    # The chosen crop comes first, then every crop grown in this state and season, so one call can rank them
+    crops = [data.crop, *metadata["grown"].get(data.state, {}).get(data.season, [])]
+    rows = np.array([[crop, data.season, data.state, data.area, data.rainfall, data.fertilizer, data.pesticide] for crop in crops], dtype=object)
+    predicted, *others = np.maximum(yield_model.predict(rows), 0.0).tolist()  # a yield can't be negative
+    ranked = sorted(zip(crops[1:], others), key=lambda pair: pair[1], reverse=True)
 
-    # In the source data, coconut is counted in nuts, not tonnes
-    unit = "nuts" if data.crop == "Coconut" else "tonnes"
     return {
         "crop": data.crop,
         "yield_per_hectare": round(predicted, 3),
         "total_production": round(predicted * data.area, 2),
-        "unit": unit,
+        "unit": metadata["units"].get(data.crop, "tonnes"),  # the source counts a few crops in nuts or bales
+        "top_crops": [{"crop": crop, "yield_per_hectare": round(value, 3)} for crop, value in ranked[:3]],
     }
 
 
-# Serve the frontend at "/" when running locally (on Vercel, public/ is served by the CDN)
-@app.get("/", include_in_schema=False)
-def home():
-    return FileResponse(ROOT / "public" / "index.html")
+# Serve the page and its photos when running locally. On Vercel the CDN serves public/, and the folder may not
+# exist next to this function, so don't check for it at startup.
+app.mount("/", StaticFiles(directory=ROOT / "public", html=True, check_dir=False))

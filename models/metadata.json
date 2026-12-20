@@ -134,9 +134,2287 @@
     "pigeonpeas": "Arhar/Tur",
     "rice": "Rice"
   },
+  "crop_ranges": {
+    "apple": {
+      "N": [
+        2.0,
+        35.0
+      ],
+      "P": [
+        122.0,
+        144.0
+      ],
+      "K": [
+        196.0,
+        205.0
+      ],
+      "temperature": [
+        21.3,
+        23.8
+      ],
+      "humidity": [
+        90.4,
+        94.5
+      ],
+      "ph": [
+        5.6,
+        6.3
+      ],
+      "rainfall": [
+        103.0,
+        122.2
+      ]
+    },
+    "banana": {
+      "N": [
+        85.0,
+        117.0
+      ],
+      "P": [
+        72.0,
+        92.1
+      ],
+      "K": [
+        45.0,
+        55.0
+      ],
+      "temperature": [
+        25.4,
+        29.2
+      ],
+      "humidity": [
+        76.5,
+        84.2
+      ],
+      "ph": [
+        5.6,
+        6.3
+      ],
+      "rainfall": [
+        91.5,
+        117.6
+      ]
+    },
+    "blackgram": {
+      "N": [
+        21.9,
+        57.0
+      ],
+      "P": [
+        58.0,
+        78.0
+      ],
+      "K": [
+        15.0,
+        24.0
+      ],
+      "temperature": [
+        26.4,
+        33.9
+      ],
+      "humidity": [
+        61.3,
+        68.8
+      ],
+      "ph": [
+        6.6,
+        7.6
+      ],
+      "rainfall": [
+        62.3,
+        73.6
+      ]
+    },
+    "chickpea": {
+      "N": [
+        24.0,
+        57.1
+      ],
+      "P": [
+        57.0,
+        78.0
+      ],
+      "K": [
+        76.0,
+        85.0
+      ],
+      "temperature": [
+        17.3,
+        20.6
+      ],
+      "humidity": [
+        14.7,
+        19.3
+      ],
+      "ph": [
+        6.3,
+        8.5
+      ],
+      "rainfall": [
+        69.2,
+        90.9
+      ]
+    },
+    "coconut": {
+      "N": [
+        3.0,
+        37.0
+      ],
+      "P": [
+        6.0,
+        29.0
+      ],
+      "K": [
+        26.0,
+        35.0
+      ],
+      "temperature": [
+        25.5,
+        29.2
+      ],
+      "humidity": [
+        91.4,
+        98.6
+      ],
+      "ph": [
+        5.6,
+        6.4
+      ],
+      "rainfall": [
+        140.7,
+        218.0
+      ]
+    },
+    "coffee": {
+      "N": [
+        83.9,
+        117.0
+      ],
+      "P": [
+        18.0,
+        39.0
+      ],
+      "K": [
+        26.0,
+        35.0
+      ],
+      "temperature": [
+        23.4,
+        27.5
+      ],
+      "humidity": [
+        52.1,
+        67.4
+      ],
+      "ph": [
+        6.1,
+        7.3
+      ],
+      "rainfall": [
+        122.8,
+        192.7
+      ]
+    },
+    "cotton": {
+      "N": [
+        102.0,
+        133.0
+      ],
+      "P": [
+        37.0,
+        57.1
+      ],
+      "K": [
+        15.0,
+        24.0
+      ],
+      "temperature": [
+        22.4,
+        25.5
+      ],
+      "humidity": [
+        75.9,
+        84.1
+      ],
+      "ph": [
+        6.1,
+        7.8
+      ],
+      "rainfall": [
+        65.0,
+        93.7
+      ]
+    },
+    "grapes": {
+      "N": [
+        6.0,
+        39.0
+      ],
+      "P": [
+        121.9,
+        142.0
+      ],
+      "K": [
+        195.0,
+        204.0
+      ],
+      "temperature": [
+        11.2,
+        39.0
+      ],
+      "humidity": [
+        80.3,
+        83.5
+      ],
+      "ph": [
+        5.6,
+        6.4
+      ],
+      "rainfall": [
+        65.9,
+        74.0
+      ]
+    },
+    "jute": {
+      "N": [
+        63.0,
+        91.0
+      ],
+      "P": [
+        38.0,
+        57.0
+      ],
+      "K": [
+        35.0,
+        44.0
+      ],
+      "temperature": [
+        23.3,
+        26.6
+      ],
+      "humidity": [
+        72.2,
+        87.9
+      ],
+      "ph": [
+        6.1,
+        7.3
+      ],
+      "rainfall": [
+        153.7,
+        194.1
+      ]
+    },
+    "kidneybeans": {
+      "N": [
+        5.9,
+        35.1
+      ],
+      "P": [
+        57.9,
+        79.0
+      ],
+      "K": [
+        15.9,
+        24.0
+      ],
+      "temperature": [
+        16.5,
+        23.8
+      ],
+      "humidity": [
+        18.7,
+        24.7
+      ],
+      "ph": [
+        5.6,
+        6.0
+      ],
+      "rainfall": [
+        67.6,
+        139.8
+      ]
+    },
+    "lentil": {
+      "N": [
+        3.0,
+        36.1
+      ],
+      "P": [
+        58.9,
+        78.1
+      ],
+      "K": [
+        15.0,
+        23.1
+      ],
+      "temperature": [
+        19.6,
+        28.7
+      ],
+      "humidity": [
+        60.8,
+        69.0
+      ],
+      "ph": [
+        6.2,
+        7.7
+      ],
+      "rainfall": [
+        37.1,
+        53.1
+      ]
+    },
+    "maize": {
+      "N": [
+        61.9,
+        95.1
+      ],
+      "P": [
+        37.0,
+        59.0
+      ],
+      "K": [
+        16.0,
+        24.0
+      ],
+      "temperature": [
+        18.6,
+        25.7
+      ],
+      "humidity": [
+        57.8,
+        72.8
+      ],
+      "ph": [
+        5.7,
+        6.8
+      ],
+      "rainfall": [
+        64.7,
+        107.2
+      ]
+    },
+    "mango": {
+      "N": [
+        2.9,
+        37.0
+      ],
+      "P": [
+        17.0,
+        37.0
+      ],
+      "K": [
+        26.0,
+        34.0
+      ],
+      "temperature": [
+        27.7,
+        35.4
+      ],
+      "humidity": [
+        46.2,
+        53.8
+      ],
+      "ph": [
+        4.8,
+        6.8
+      ],
+      "rainfall": [
+        90.3,
+        98.9
+      ]
+    },
+    "mothbeans": {
+      "N": [
+        4.9,
+        36.0
+      ],
+      "P": [
+        37.0,
+        58.0
+      ],
+      "K": [
+        16.0,
+        24.0
+      ],
+      "temperature": [
+        25.3,
+        31.0
+      ],
+      "humidity": [
+        43.6,
+        61.6
+      ],
+      "ph": [
+        4.2,
+        9.1
+      ],
+      "rainfall": [
+        33.8,
+        70.5
+      ]
+    },
+    "mungbean": {
+      "N": [
+        4.0,
+        35.1
+      ],
+      "P": [
+        37.0,
+        59.0
+      ],
+      "K": [
+        15.0,
+        24.0
+      ],
+      "temperature": [
+        27.4,
+        29.7
+      ],
+      "humidity": [
+        81.1,
+        89.1
+      ],
+      "ph": [
+        6.4,
+        7.1
+      ],
+      "rainfall": [
+        38.1,
+        58.0
+      ]
+    },
+    "muskmelon": {
+      "N": [
+        83.0,
+        117.0
+      ],
+      "P": [
+        7.0,
+        26.0
+      ],
+      "K": [
+        46.0,
+        54.1
+      ],
+      "temperature": [
+        27.4,
+        29.8
+      ],
+      "humidity": [
+        90.5,
+        94.6
+      ],
+      "ph": [
+        6.1,
+        6.7
+      ],
+      "rainfall": [
+        21.0,
+        28.7
+      ]
+    },
+    "orange": {
+      "N": [
+        4.9,
+        37.0
+      ],
+      "P": [
+        7.0,
+        28.1
+      ],
+      "K": [
+        6.0,
+        14.0
+      ],
+      "temperature": [
+        11.9,
+        32.3
+      ],
+      "humidity": [
+        90.3,
+        94.4
+      ],
+      "ph": [
+        6.2,
+        7.8
+      ],
+      "rainfall": [
+        102.1,
+        117.7
+      ]
+    },
+    "papaya": {
+      "N": [
+        34.0,
+        68.0
+      ],
+      "P": [
+        48.0,
+        68.0
+      ],
+      "K": [
+        46.0,
+        54.0
+      ],
+      "temperature": [
+        24.9,
+        42.4
+      ],
+      "humidity": [
+        90.6,
+        94.4
+      ],
+      "ph": [
+        6.6,
+        7.0
+      ],
+      "rainfall": [
+        62.2,
+        234.5
+      ]
+    },
+    "pigeonpeas": {
+      "N": [
+        5.0,
+        37.0
+      ],
+      "P": [
+        57.0,
+        77.0
+      ],
+      "K": [
+        16.9,
+        24.0
+      ],
+      "temperature": [
+        19.5,
+        35.1
+      ],
+      "humidity": [
+        34.7,
+        63.5
+      ],
+      "ph": [
+        4.7,
+        7.1
+      ],
+      "rainfall": [
+        100.5,
+        191.1
+      ]
+    },
+    "pomegranate": {
+      "N": [
+        4.0,
+        38.1
+      ],
+      "P": [
+        7.9,
+        27.1
+      ],
+      "K": [
+        36.0,
+        44.0
+      ],
+      "temperature": [
+        18.9,
+        24.6
+      ],
+      "humidity": [
+        86.1,
+        94.3
+      ],
+      "ph": [
+        5.8,
+        7.1
+      ],
+      "rainfall": [
+        103.6,
+        111.3
+      ]
+    },
+    "rice": {
+      "N": [
+        62.9,
+        95.0
+      ],
+      "P": [
+        36.0,
+        58.0
+      ],
+      "K": [
+        36.0,
+        44.0
+      ],
+      "temperature": [
+        20.9,
+        26.5
+      ],
+      "humidity": [
+        80.3,
+        84.1
+      ],
+      "ph": [
+        5.4,
+        7.5
+      ],
+      "rainfall": [
+        191.6,
+        284.0
+      ]
+    },
+    "watermelon": {
+      "N": [
+        83.0,
+        118.0
+      ],
+      "P": [
+        7.0,
+        27.0
+      ],
+      "K": [
+        45.0,
+        55.0
+      ],
+      "temperature": [
+        24.4,
+        26.8
+      ],
+      "humidity": [
+        81.0,
+        89.1
+      ],
+      "ph": [
+        6.1,
+        6.9
+      ],
+      "rainfall": [
+        42.8,
+        58.0
+      ]
+    }
+  },
+  "units": {
+    "Coconut": "nuts",
+    "Cotton(lint)": "bales",
+    "Jute": "bales",
+    "Mesta": "bales"
+  },
+  "grown": {
+    "Andhra Pradesh": {
+      "Kharif": [
+        "Arecanut",
+        "Arhar/Tur",
+        "Bajra",
+        "Cashewnut",
+        "Castor seed",
+        "Coriander",
+        "Cowpea(Lobia)",
+        "Dry chillies",
+        "Ginger",
+        "Gram",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Linseed",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Oilseeds total",
+        "Onion",
+        "Other Kharif pulses",
+        "Potato",
+        "Ragi",
+        "Rice",
+        "Safflower",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sugarcane",
+        "Sunflower",
+        "Sweet potato",
+        "Tapioca",
+        "Tobacco",
+        "Urad",
+        "other oilseeds"
+      ],
+      "Rabi": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Coriander",
+        "Cowpea(Lobia)",
+        "Dry chillies",
+        "Ginger",
+        "Gram",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Linseed",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Oilseeds total",
+        "Onion",
+        "Other  Rabi pulses",
+        "Potato",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Safflower",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sunflower",
+        "Sweet potato",
+        "Tapioca",
+        "Tobacco",
+        "Urad",
+        "Wheat",
+        "other oilseeds"
+      ],
+      "Whole Year": [
+        "Arecanut",
+        "Banana",
+        "Cashewnut",
+        "Coriander",
+        "Garlic",
+        "Ginger",
+        "Potato",
+        "Sugarcane",
+        "Sunflower",
+        "Sweet potato",
+        "Tapioca",
+        "Tobacco"
+      ]
+    },
+    "Arunachal Pradesh": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Groundnut",
+        "Maize",
+        "Moong(Green Gram)",
+        "Other Kharif pulses",
+        "Peas & beans (Pulses)",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sunflower",
+        "Urad",
+        "other oilseeds"
+      ],
+      "Rabi": [
+        "Masoor",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Rapeseed &Mustard",
+        "Urad",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Dry chillies",
+        "Ginger",
+        "Oilseeds total",
+        "Potato",
+        "Sugarcane",
+        "Turmeric"
+      ]
+    },
+    "Assam": {
+      "Autumn": [
+        "Rice"
+      ],
+      "Kharif": [
+        "Arhar/Tur",
+        "Castor seed",
+        "Maize",
+        "Niger seed",
+        "Sesamum",
+        "Small millets"
+      ],
+      "Rabi": [
+        "Arecanut",
+        "Gram",
+        "Linseed",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Rapeseed &Mustard",
+        "Urad",
+        "Wheat"
+      ],
+      "Summer": [
+        "Rice"
+      ],
+      "Whole Year": [
+        "Arecanut",
+        "Banana",
+        "Black pepper",
+        "Dry chillies",
+        "Ginger",
+        "Onion",
+        "Potato",
+        "Sugarcane",
+        "Sweet potato",
+        "Tapioca",
+        "Tobacco",
+        "Turmeric"
+      ],
+      "Winter": [
+        "Rice"
+      ]
+    },
+    "Bihar": {
+      "Autumn": [
+        "Maize",
+        "Rice"
+      ],
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Other Kharif pulses",
+        "Ragi",
+        "Rice",
+        "Sannhamp",
+        "Sesamum",
+        "Small millets",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Barley",
+        "Gram",
+        "Khesari",
+        "Linseed",
+        "Maize",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Safflower",
+        "Sunflower",
+        "Wheat"
+      ],
+      "Summer": [
+        "Maize",
+        "Moong(Green Gram)",
+        "Rice"
+      ],
+      "Whole Year": [
+        "Banana",
+        "Coriander",
+        "Dry chillies",
+        "Garlic",
+        "Ginger",
+        "Onion",
+        "Potato",
+        "Sannhamp",
+        "Sugarcane",
+        "Sweet potato",
+        "Tobacco",
+        "Turmeric"
+      ],
+      "Winter": [
+        "Potato",
+        "Rice"
+      ]
+    },
+    "Chhattisgarh": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Other Kharif pulses",
+        "Potato",
+        "Ragi",
+        "Rice",
+        "Sannhamp",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Barley",
+        "Castor seed",
+        "Gram",
+        "Horse-gram",
+        "Khesari",
+        "Linseed",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Safflower",
+        "Urad",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Bajra",
+        "Coriander",
+        "Dry chillies",
+        "Garlic",
+        "Ginger",
+        "Jowar",
+        "Onion",
+        "Potato",
+        "Sannhamp",
+        "Sugarcane",
+        "Sweet potato",
+        "Tobacco",
+        "Turmeric"
+      ]
+    },
+    "Delhi": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Barley",
+        "Jowar",
+        "Maize",
+        "Other Kharif pulses",
+        "Rice"
+      ],
+      "Rabi": [
+        "Gram",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Potato",
+        "Sugarcane"
+      ]
+    },
+    "Goa": {
+      "Kharif": [
+        "Groundnut",
+        "Other Kharif pulses",
+        "Ragi",
+        "Rice"
+      ],
+      "Rabi": [
+        "Groundnut",
+        "Other  Rabi pulses",
+        "Rice"
+      ],
+      "Whole Year": [
+        "Arecanut",
+        "Banana",
+        "Black pepper",
+        "Cashewnut",
+        "Sugarcane",
+        "Sweet potato",
+        "other oilseeds"
+      ]
+    },
+    "Gujarat": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Groundnut",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Moth",
+        "Other Cereals",
+        "Other Kharif pulses",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Tobacco",
+        "Urad"
+      ],
+      "Rabi": [
+        "Gram",
+        "Jowar",
+        "Maize",
+        "Onion",
+        "Other  Rabi pulses",
+        "Other Cereals",
+        "Rapeseed &Mustard",
+        "Small millets",
+        "Tobacco",
+        "Wheat"
+      ],
+      "Summer": [
+        "Bajra",
+        "Groundnut",
+        "Maize",
+        "Moong(Green Gram)",
+        "Onion",
+        "Rice",
+        "Sesamum",
+        "Urad"
+      ],
+      "Whole Year": [
+        "Banana",
+        "Dry chillies",
+        "Garlic",
+        "Guar seed",
+        "Onion",
+        "Potato",
+        "Sugarcane",
+        "Tobacco"
+      ]
+    },
+    "Haryana": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Ginger",
+        "Groundnut",
+        "Guar seed",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Moth",
+        "Other Kharif pulses",
+        "Peas & beans (Pulses)",
+        "Rice",
+        "Sannhamp",
+        "Sesamum",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Barley",
+        "Gram",
+        "Masoor",
+        "Peas & beans (Pulses)",
+        "Rapeseed &Mustard",
+        "Sunflower",
+        "Wheat",
+        "other oilseeds"
+      ],
+      "Whole Year": [
+        "Coriander",
+        "Dry chillies",
+        "Garlic",
+        "Ginger",
+        "Onion",
+        "Potato",
+        "Sannhamp",
+        "Sugarcane",
+        "Sweet potato",
+        "Turmeric"
+      ]
+    },
+    "Himachal Pradesh": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Dry chillies",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Maize",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Moth",
+        "Other Kharif pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Ragi",
+        "Rice",
+        "Sannhamp",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Turmeric",
+        "Urad"
+      ],
+      "Rabi": [
+        "Barley",
+        "Coriander",
+        "Garlic",
+        "Gram",
+        "Linseed",
+        "Masoor",
+        "Onion",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Dry chillies",
+        "Garlic",
+        "Potato",
+        "Sugarcane",
+        "Tobacco",
+        "Turmeric"
+      ]
+    },
+    "Jammu and Kashmir": {
+      "Kharif": [
+        "Bajra",
+        "Barley",
+        "Cowpea(Lobia)",
+        "Dry chillies",
+        "Garlic",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Moth",
+        "Onion",
+        "Other Cereals",
+        "Other Kharif pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Sannhamp",
+        "Sesamum",
+        "Small millets",
+        "Sugarcane",
+        "Tobacco",
+        "Turmeric",
+        "Urad",
+        "other oilseeds"
+      ],
+      "Rabi": [
+        "Bajra",
+        "Barley",
+        "Cowpea(Lobia)",
+        "Garlic",
+        "Ginger",
+        "Gram",
+        "Horse-gram",
+        "Linseed",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other  Rabi pulses",
+        "Other Cereals",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Small millets",
+        "Turmeric",
+        "Urad",
+        "Wheat",
+        "other oilseeds"
+      ],
+      "Whole Year": [
+        "Onion",
+        "Potato",
+        "Sannhamp",
+        "Sugarcane",
+        "Tobacco"
+      ]
+    },
+    "Jharkhand": {
+      "Autumn": [
+        "Maize",
+        "Ragi",
+        "Rice"
+      ],
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Other Kharif pulses",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Soyabean",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Arhar/Tur",
+        "Gram",
+        "Linseed",
+        "Maize",
+        "Masoor",
+        "Onion",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Safflower",
+        "Sunflower",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Sugarcane"
+      ],
+      "Winter": [
+        "Potato",
+        "Rice"
+      ]
+    },
+    "Karnataka": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Cowpea(Lobia)",
+        "Dry chillies",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Onion",
+        "Other Kharif pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Bajra",
+        "Cowpea(Lobia)",
+        "Dry chillies",
+        "Gram",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Linseed",
+        "Maize",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Safflower",
+        "Sunflower",
+        "Urad",
+        "Wheat"
+      ],
+      "Summer": [
+        "Bajra",
+        "Cowpea(Lobia)",
+        "Dry chillies",
+        "Groundnut",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Onion",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Ragi",
+        "Rice",
+        "Sunflower",
+        "Urad"
+      ],
+      "Whole Year": [
+        "Arecanut",
+        "Banana",
+        "Black pepper",
+        "Cardamom",
+        "Cashewnut",
+        "Coriander",
+        "Dry chillies",
+        "Garlic",
+        "Ginger",
+        "Onion",
+        "Potato",
+        "Sannhamp",
+        "Sugarcane",
+        "Sweet potato",
+        "Tapioca",
+        "Tobacco",
+        "Turmeric"
+      ]
+    },
+    "Kerala": {
+      "Autumn": [
+        "Rice"
+      ],
+      "Kharif": [
+        "Groundnut",
+        "Jowar",
+        "Other Cereals",
+        "Other Kharif pulses",
+        "Ragi",
+        "Sesamum"
+      ],
+      "Summer": [
+        "Rice"
+      ],
+      "Whole Year": [
+        "Arecanut",
+        "Arhar/Tur",
+        "Banana",
+        "Black pepper",
+        "Cardamom",
+        "Cashewnut",
+        "Cowpea(Lobia)",
+        "Garlic",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Onion",
+        "Potato",
+        "Ragi",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sugarcane",
+        "Sweet potato",
+        "Tapioca",
+        "Tobacco",
+        "Turmeric",
+        "Urad",
+        "Wheat"
+      ],
+      "Winter": [
+        "Rice"
+      ]
+    },
+    "Madhya Pradesh": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Barley",
+        "Castor seed",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Other Kharif pulses",
+        "Ragi",
+        "Rice",
+        "Sannhamp",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Barley",
+        "Gram",
+        "Horse-gram",
+        "Jowar",
+        "Khesari",
+        "Linseed",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Rapeseed &Mustard",
+        "Safflower",
+        "Sunflower",
+        "Urad",
+        "Wheat"
+      ],
+      "Summer": [
+        "Moong(Green Gram)",
+        "Urad"
+      ],
+      "Whole Year": [
+        "Banana",
+        "Coriander",
+        "Dry chillies",
+        "Garlic",
+        "Ginger",
+        "Onion",
+        "Potato",
+        "Sannhamp",
+        "Sesamum",
+        "Sugarcane",
+        "Sunflower",
+        "Sweet potato",
+        "Tobacco",
+        "Turmeric"
+      ]
+    },
+    "Maharashtra": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Groundnut",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Other Cereals",
+        "Other Kharif pulses",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Gram",
+        "Jowar",
+        "Linseed",
+        "Maize",
+        "Other  Rabi pulses",
+        "Other Cereals",
+        "Rapeseed &Mustard",
+        "Safflower",
+        "Sesamum",
+        "Small millets",
+        "Sunflower",
+        "Wheat"
+      ],
+      "Summer": [
+        "Groundnut",
+        "Maize",
+        "Other Cereals",
+        "Other Summer Pulses",
+        "Rice",
+        "Sesamum",
+        "Sunflower",
+        "other oilseeds"
+      ],
+      "Whole Year": [
+        "Sugarcane",
+        "Tobacco"
+      ]
+    },
+    "Manipur": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Cowpea(Lobia)",
+        "Ginger",
+        "Groundnut",
+        "Maize",
+        "Moong(Green Gram)",
+        "Other Kharif pulses",
+        "Peas & beans (Pulses)",
+        "Rice",
+        "Sesamum",
+        "Soyabean",
+        "Urad"
+      ],
+      "Rabi": [
+        "Gram",
+        "Maize",
+        "Masoor",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Rapeseed &Mustard",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Banana",
+        "Cashewnut",
+        "Dry chillies",
+        "Onion",
+        "Potato",
+        "Sugarcane",
+        "Sweet potato",
+        "Tapioca",
+        "Turmeric"
+      ]
+    },
+    "Meghalaya": {
+      "Autumn": [
+        "Rice"
+      ],
+      "Kharif": [
+        "Arhar/Tur",
+        "Banana",
+        "Castor seed",
+        "Ginger",
+        "Maize",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sweet potato",
+        "Tapioca"
+      ],
+      "Rabi": [
+        "Arecanut",
+        "Black pepper",
+        "Cashewnut",
+        "Castor seed",
+        "Cowpea(Lobia)",
+        "Gram",
+        "Linseed",
+        "Masoor",
+        "Onion",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Tobacco",
+        "Wheat"
+      ],
+      "Summer": [
+        "Potato",
+        "Rice"
+      ],
+      "Whole Year": [
+        "Arecanut",
+        "Banana",
+        "Black pepper",
+        "Cashewnut",
+        "Coriander",
+        "Dry chillies",
+        "Maize",
+        "Potato",
+        "Sugarcane",
+        "Sweet potato",
+        "Tapioca",
+        "Tobacco",
+        "Turmeric"
+      ],
+      "Winter": [
+        "Potato",
+        "Rice"
+      ]
+    },
+    "Mizoram": {
+      "Autumn": [
+        "Rice"
+      ],
+      "Kharif": [
+        "Arhar/Tur",
+        "Cowpea(Lobia)",
+        "Groundnut",
+        "Maize",
+        "Moong(Green Gram)",
+        "Other Kharif pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Sesamum",
+        "Soyabean",
+        "Tapioca",
+        "Tobacco",
+        "Urad",
+        "other oilseeds"
+      ],
+      "Rabi": [
+        "Arhar/Tur",
+        "Cowpea(Lobia)",
+        "Maize",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Urad",
+        "Wheat",
+        "other oilseeds"
+      ],
+      "Whole Year": [
+        "Potato",
+        "Sugarcane",
+        "Tapioca",
+        "Tobacco"
+      ]
+    },
+    "Nagaland": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Cardamom",
+        "Castor seed",
+        "Cowpea(Lobia)",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Other Cereals",
+        "Other Kharif pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sugarcane",
+        "Sunflower",
+        "Sweet potato",
+        "Tapioca",
+        "Urad",
+        "other oilseeds"
+      ],
+      "Rabi": [
+        "Barley",
+        "Gram",
+        "Linseed",
+        "Maize",
+        "Masoor",
+        "Niger seed",
+        "Other  Rabi pulses",
+        "Other Cereals",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Sugarcane",
+        "Sunflower",
+        "Urad",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Potato",
+        "Sugarcane"
+      ]
+    },
+    "Odisha": {
+      "Autumn": [
+        "Groundnut",
+        "Maize",
+        "Moong(Green Gram)",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Urad"
+      ],
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Other Kharif pulses",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Arhar/Tur",
+        "Castor seed",
+        "Gram",
+        "Linseed",
+        "Masoor",
+        "Niger seed",
+        "Other  Rabi pulses",
+        "Rapeseed &Mustard",
+        "Safflower",
+        "Sunflower",
+        "Wheat"
+      ],
+      "Summer": [
+        "Groundnut",
+        "Horse-gram",
+        "Maize",
+        "Moong(Green Gram)",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Urad",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Coriander",
+        "Dry chillies",
+        "Garlic",
+        "Onion",
+        "Potato",
+        "Sugarcane",
+        "Sweet potato",
+        "Tobacco",
+        "Turmeric"
+      ],
+      "Winter": [
+        "Groundnut",
+        "Horse-gram",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Potato",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Sesamum",
+        "Sugarcane",
+        "Urad"
+      ]
+    },
+    "Puducherry": {
+      "Kharif": [
+        "Arecanut",
+        "Bajra",
+        "Banana",
+        "Black pepper",
+        "Cashewnut",
+        "Dry chillies",
+        "Ginger",
+        "Groundnut",
+        "Jowar",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other Kharif pulses",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Sugarcane",
+        "Sunflower",
+        "Sweet potato",
+        "Tapioca",
+        "Turmeric",
+        "Urad"
+      ],
+      "Rabi": [
+        "Bajra",
+        "Coriander",
+        "Dry chillies",
+        "Groundnut",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other  Rabi pulses",
+        "Other Kharif pulses",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Sesamum",
+        "Sweet potato",
+        "Tapioca",
+        "Turmeric",
+        "Urad"
+      ],
+      "Summer": [
+        "Bajra",
+        "Dry chillies",
+        "Groundnut",
+        "Jowar",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other  Rabi pulses",
+        "Other Summer Pulses",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Urad"
+      ],
+      "Whole Year": [
+        "Arecanut",
+        "Banana",
+        "Black pepper",
+        "Cashewnut",
+        "Coriander",
+        "Dry chillies",
+        "Onion",
+        "Sugarcane",
+        "Tapioca"
+      ]
+    },
+    "Punjab": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Groundnut",
+        "Guar seed",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Moth",
+        "Rice",
+        "Sesamum",
+        "Urad"
+      ],
+      "Rabi": [
+        "Barley",
+        "Gram",
+        "Linseed",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Peas & beans (Pulses)",
+        "Rapeseed &Mustard",
+        "Sunflower",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Guar seed",
+        "Sugarcane"
+      ]
+    },
+    "Sikkim": {
+      "Kharif": [
+        "Maize",
+        "Other Cereals",
+        "Other Kharif pulses",
+        "Rice",
+        "Small millets",
+        "Soyabean",
+        "Urad",
+        "other oilseeds"
+      ],
+      "Rabi": [
+        "Barley",
+        "Other Cereals",
+        "Rapeseed &Mustard",
+        "Wheat"
+      ],
+      "Whole Year": [
+        "Maize"
+      ]
+    },
+    "Tamil Nadu": {
+      "Autumn": [
+        "Rice"
+      ],
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Cowpea(Lobia)",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other Cereals",
+        "Other Kharif pulses",
+        "Potato",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Bajra",
+        "Cowpea(Lobia)",
+        "Gram",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other  Rabi pulses",
+        "Other Cereals",
+        "Potato",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Sesamum",
+        "Small millets",
+        "Sunflower",
+        "Urad"
+      ],
+      "Summer": [
+        "Rice"
+      ],
+      "Whole Year": [
+        "Arecanut",
+        "Arhar/Tur",
+        "Bajra",
+        "Banana",
+        "Black pepper",
+        "Cardamom",
+        "Cashewnut",
+        "Castor seed",
+        "Coriander",
+        "Dry chillies",
+        "Garlic",
+        "Ginger",
+        "Gram",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Onion",
+        "Potato",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Sannhamp",
+        "Sesamum",
+        "Sugarcane",
+        "Sunflower",
+        "Sweet potato",
+        "Tapioca",
+        "Tobacco",
+        "Turmeric",
+        "Urad"
+      ],
+      "Winter": [
+        "Rice"
+      ]
+    },
+    "Telangana": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Banana",
+        "Cashewnut",
+        "Castor seed",
+        "Coriander",
+        "Cowpea(Lobia)",
+        "Dry chillies",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other Kharif pulses",
+        "Potato",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sugarcane",
+        "Sunflower",
+        "Sweet potato",
+        "Tobacco",
+        "Turmeric",
+        "Urad",
+        "other oilseeds"
+      ],
+      "Rabi": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Coriander",
+        "Cowpea(Lobia)",
+        "Dry chillies",
+        "Garlic",
+        "Ginger",
+        "Gram",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Linseed",
+        "Maize",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Onion",
+        "Other  Rabi pulses",
+        "Potato",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Safflower",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sunflower",
+        "Sweet potato",
+        "Tobacco",
+        "Urad",
+        "Wheat"
+      ]
+    },
+    "Tripura": {
+      "Autumn": [
+        "Rice"
+      ],
+      "Kharif": [
+        "Arhar/Tur",
+        "Cowpea(Lobia)",
+        "Groundnut",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Other Kharif pulses",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Urad"
+      ],
+      "Rabi": [
+        "Gram",
+        "Groundnut",
+        "Maize",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Rapeseed &Mustard",
+        "Soyabean",
+        "Urad",
+        "Wheat"
+      ],
+      "Summer": [
+        "Rice"
+      ],
+      "Whole Year": [
+        "Moong(Green Gram)",
+        "Potato",
+        "Sugarcane"
+      ],
+      "Winter": [
+        "Rice"
+      ]
+    },
+    "Uttar Pradesh": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Dry chillies",
+        "Ginger",
+        "Groundnut",
+        "Guar seed",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Moth",
+        "Rice",
+        "Sannhamp",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sugarcane",
+        "Sunflower",
+        "Sweet potato",
+        "Urad"
+      ],
+      "Rabi": [
+        "Barley",
+        "Coriander",
+        "Garlic",
+        "Gram",
+        "Linseed",
+        "Maize",
+        "Masoor",
+        "Onion",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Ragi",
+        "Rapeseed &Mustard",
+        "Tobacco",
+        "Turmeric",
+        "Wheat"
+      ],
+      "Summer": [
+        "Banana",
+        "Maize",
+        "Moong(Green Gram)",
+        "Onion",
+        "Rice",
+        "Small millets",
+        "Sunflower",
+        "Tobacco",
+        "Urad"
+      ],
+      "Whole Year": [
+        "Banana",
+        "Dry chillies",
+        "Guar seed",
+        "Onion",
+        "Potato",
+        "Sannhamp",
+        "Sugarcane",
+        "Tobacco",
+        "Turmeric"
+      ]
+    },
+    "Uttarakhand": {
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Groundnut",
+        "Horse-gram",
+        "Maize",
+        "Moong(Green Gram)",
+        "Moth",
+        "Other Cereals",
+        "Other Kharif pulses",
+        "Potato",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Small millets",
+        "Soyabean",
+        "Sunflower",
+        "Urad",
+        "other oilseeds"
+      ],
+      "Rabi": [
+        "Barley",
+        "Gram",
+        "Linseed",
+        "Maize",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Other  Rabi pulses",
+        "Other Cereals",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Rice",
+        "Small millets",
+        "Urad",
+        "Wheat",
+        "other oilseeds"
+      ],
+      "Summer": [
+        "Maize",
+        "Moong(Green Gram)",
+        "Rice",
+        "Urad"
+      ],
+      "Whole Year": [
+        "Garlic",
+        "Onion",
+        "Potato",
+        "Sugarcane",
+        "Tobacco",
+        "Turmeric"
+      ]
+    },
+    "West Bengal": {
+      "Autumn": [
+        "Groundnut",
+        "Jowar",
+        "Maize",
+        "Ragi",
+        "Rice",
+        "Sesamum",
+        "Small millets"
+      ],
+      "Kharif": [
+        "Arhar/Tur",
+        "Bajra",
+        "Castor seed",
+        "Ginger",
+        "Groundnut",
+        "Horse-gram",
+        "Jowar",
+        "Maize",
+        "Moong(Green Gram)",
+        "Niger seed",
+        "Other Kharif pulses",
+        "Ragi",
+        "Safflower",
+        "Sannhamp",
+        "Small millets",
+        "Soyabean",
+        "Sunflower",
+        "Urad"
+      ],
+      "Rabi": [
+        "Arhar/Tur",
+        "Barley",
+        "Castor seed",
+        "Gram",
+        "Groundnut",
+        "Horse-gram",
+        "Khesari",
+        "Linseed",
+        "Maize",
+        "Masoor",
+        "Moong(Green Gram)",
+        "Moth",
+        "Other  Rabi pulses",
+        "Peas & beans (Pulses)",
+        "Potato",
+        "Rapeseed &Mustard",
+        "Safflower",
+        "Small millets",
+        "Urad",
+        "Wheat"
+      ],
+      "Summer": [
+        "Groundnut",
+        "Maize",
+        "Moong(Green Gram)",
+        "Potato",
+        "Rice",
+        "Sesamum"
+      ],
+      "Whole Year": [
+        "Arecanut",
+        "Cardamom",
+        "Dry chillies",
+        "Groundnut",
+        "Potato",
+        "Sannhamp",
+        "Sesamum",
+        "Sugarcane",
+        "Tobacco",
+        "Turmeric"
+      ],
+      "Winter": [
+        "Rice",
+        "Sesamum"
+      ]
+    }
+  },
   "scores": {
     "crop_accuracy": 0.9955,
-    "yield_r2": 0.9651
+    "yield_r2": 0.9651,
+    "yield_r2_tonnes": 0.7835,
+    "yield_median_error": 0.3802
   },
   "rows": {
     "crop": 2200,

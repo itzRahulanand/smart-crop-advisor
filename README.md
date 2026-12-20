@@ -1,93 +1,147 @@
 # 🌱 Smart Crop Advisor
 
-An ML web app that helps farmers decide **what to grow** and **how much they can expect to harvest**.
+A web app that helps farmers answer two questions: **what should I grow, and how much can I harvest?**
 
-1. **Crop recommendation (classification):** enter soil nutrients (N, P, K, pH) and weather (temperature, humidity, rainfall), and the app recommends the best of 22 crops, with its top 3 matches.
-2. **Yield prediction (regression):** enter crop, season, state, area, rainfall, fertilizer and pesticide, and the app predicts yield per hectare and total production.
+It uses machine learning trained on 2,200 soil samples and 19,689 real harvest records from India (1997 to 2020).
 
-The two are linked. After a recommendation, click **"Estimate harvest"**. The harvest form opens with the crop and rainfall already filled in.
+![Find a crop page](docs/find-a-crop.jpg)
 
-**Live demo:** https://YOUR-PROJECT.vercel.app *(add after deploying)*
+## What it does
 
-## Tech stack
+- **Finds the best crop.** Enter 7 soil and weather readings and get the best match out of 22 crops.
+- **Shows why.** A chart compares each of your readings with the range that crop usually grows in.
+- **Estimates the harvest.** Pick a crop, season and state to see the yield per hectare and in total.
+- **Shows the top 3 crops.** See which crops give the highest yield for your state and season.
+- **Keeps your past results.** They are saved in your browser, and you can download them as a CSV file.
+- **Works on phones** and has a dark mode.
 
-| Part | Tools |
+| Estimate harvest | Dark mode |
 |---|---|
-| Machine learning | scikit-learn (Random Forest), joblib, pandas (training only) |
-| Backend | Python, FastAPI, Pydantic, running as a Vercel serverless function |
-| Frontend | One HTML page with plain CSS and JavaScript (`fetch`), no build step |
-| Storage | Browser `localStorage` for prediction history. No database, no login |
-| Hosting | Vercel |
+| ![Estimate harvest page](docs/harvest.jpg) | ![Dark mode](docs/dark-mode.jpg) |
+
+<p align="center">
+  <img src="docs/phone-crop.jpg" width="240" alt="Find a crop on a phone">
+  &nbsp;&nbsp;
+  <img src="docs/phone-harvest.jpg" width="240" alt="Top 3 crops on a phone in dark mode">
+</p>
 
 ## Model scores
 
-Measured on a 20% test split that the models never saw while training.
+Both models were tested on 20% of the data, which they never saw during training.
 
-| Model | Data | Score |
+### 1. Crop recommendation (Random Forest classifier)
+
+| Score | Value | In simple words |
 |---|---|---|
-| Crop recommendation, `RandomForestClassifier` | 2,200 soil samples, 22 crops | **99.55% accuracy** |
-| Yield prediction, `RandomForestRegressor` | 19,689 harvest records, 55 crops, 30 states | **R² = 0.965** |
+| **Accuracy** | **99.55%** | 438 of 440 test samples were right |
+| **Precision** | **99.57%** | when it names a crop, it is almost always right |
+| **Recall** | **99.55%** | it finds almost every sample of each crop |
+| **F1 score** | **99.55%** | precision and recall combined |
+| Top 3 accuracy | 100% | the right crop was always in its top 3 |
+| 5-fold cross-validation | 99.55% ± 0.32% | the score stays the same on different splits |
 
-Model files: `crop_model.pkl` 0.49 MB, `yield_model.pkl` 4.15 MB (joblib, compress=3).
+Precision, recall and F1 are averaged over all 22 crops. The two mistakes were a black gram sample called maize, and a rice sample called jute.
 
-## Project structure
+**Which readings matter most:** rainfall (23%), humidity (23%), potassium (18%), phosphorus (15%), nitrogen (10%), temperature (7%), pH (5%).
 
-```
-smart-crop-advisor/
-├── app/main.py            FastAPI app (Vercel detects app/main.py automatically)
-├── public/index.html      the whole frontend, served by Vercel's CDN
-├── models/                trained models + metadata.json (committed)
-├── data/                  the two CSV datasets
-├── train.py               trains both models and writes models/
-├── requirements.txt       runtime packages (pinned), installed by Vercel
-├── requirements-dev.txt   extra packages for training and local runs
-├── .python-version        Python 3.12
-└── .vercelignore          keeps data and training files out of the deployment
-```
+### 2. Harvest estimate (Random Forest regressor)
 
-## Run it locally
+This model predicts a number, not a class, so accuracy and F1 score do not apply. These scores are used instead:
+
+| Score | All crops | Crops counted in tonnes | In simple words |
+|---|---|---|---|
+| **R²** | **0.965** | **0.783** | how much of the variation it explains (1 is perfect) |
+| **Median error** | 0.39 | **0.38 t/ha** | half of the estimates were closer than this |
+| **MAE** | 11.45 | **1.14 t/ha** | average error |
+| **RMSE** | 167.25 | **5.50 t/ha** | like MAE, but big mistakes count more |
+
+**Why two columns?** The data counts coconut in nuts (thousands per hectare), and cotton, jute and mesta in bales. Coconut's huge numbers make the overall R² look better than it is, so the tonnes column is the fair one to judge.
+
+**What could be better:** without coconut, simply averaging past yields for each crop and state scores R² 0.885, and this model scores 0.784. Training on log yield is the next thing to try.
+
+## Built with
+
+| Part | Tools |
+|---|---|
+| Machine learning | Python, scikit-learn, pandas, NumPy |
+| API | FastAPI, Pydantic |
+| Website | HTML, CSS and JavaScript (no framework) |
+| Hosting | Ready for Vercel |
+
+## Run it on your computer
+
+You need Python 3.12.
 
 ```bash
+git clone https://github.com/itzRahulanand/smart-crop-advisor.git
+cd smart-crop-advisor
+
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 
-python train.py                    # optional: models/ is already committed
-uvicorn app.main:app --reload      # then open http://localhost:8000
+uvicorn app.main:app --reload
 ```
+
+Then open **http://localhost:8000**. Opening `index.html` directly will not work, because the page needs the API.
+
+```bash
+python train.py       # optional: train both models again and print the scores
+python test_app.py    # optional: check the top 3 logic
+```
+
+## How it works
+
+1. **Training.** `train.py` reads the two CSV files, trains both models and saves them in `models/`.
+2. **API.** `app/main.py` loads the models once, checks every request, and sends back the prediction.
+3. **Website.** `public/index.html` sends your readings to the API and draws the results.
+
+A Random Forest is a group of decision trees. For crops, the trees vote and the confidence is their share of the vote. For yield, their answers are averaged.
 
 ## API
 
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/api/health` | `{"status": "ok"}` |
-| GET | `/api/options` | dropdown values (crops, seasons, states) and model scores |
-| POST | `/api/recommend` | body `N, P, K, temperature, humidity, ph, rainfall`. Returns the best crop, top 3 with probabilities, and whether yield prediction is available |
-| POST | `/api/yield` | body `crop, season, state, area, rainfall, fertilizer, pesticide`. Returns yield per hectare and total production |
+| GET | `/api/health` | checks that the server is running |
+| GET | `/api/options` | lists the crops, seasons, states and model scores |
+| POST | `/api/recommend` | returns the best crop, the top 3 and the usual ranges |
+| POST | `/api/yield` | returns the yield, the total and the top 3 crops |
 
 ```bash
 curl -X POST http://localhost:8000/api/recommend -H "Content-Type: application/json" \
   -d '{"N":90,"P":42,"K":43,"temperature":20.9,"humidity":82,"ph":6.5,"rainfall":203}'
 ```
 
-## How it works
+You can also try it in the browser at `http://localhost:8000/docs`.
 
-1. **Training (`train.py`).** pandas reads both CSVs.
-   - The crop model is a Random Forest: 100 decision trees that each vote for a crop. The crop with the most votes wins, and the share of votes is the confidence.
-   - The yield model is a Random Forest regressor that averages the trees' predictions. Crop, season and state are text, so a `OneHotEncoder` turns them into 0/1 columns. It sits inside a scikit-learn `Pipeline`, so the saved model accepts raw text like `"Rice"`.
-   - Both models are saved with joblib, plus a `metadata.json` holding the dropdown options, the scores and the crop-name mapping.
-2. **API (`app/main.py`).** FastAPI loads the models once when the server starts. Pydantic checks every request (for example, pH must be between 0 and 14) and returns a clear error if a value is wrong. pandas isn't needed at runtime, so the deployed function stays small.
-3. **Linking the models.** The datasets name crops differently: `rice` vs `Rice`, and `chickpea` vs `Gram` (the Indian name). `train.py` matches names ignoring capitalisation, plus a short alias list (chickpea → Gram, lentil → Masoor, pigeonpeas → Arhar/Tur…). 12 of the 22 recommended crops have yield data. For the other 10 (mostly fruits and coffee), the app says yield data isn't available.
-4. **Frontend (`public/index.html`).** Plain JavaScript calls the API with `fetch`. The field drawing (SVG) follows the readings: temperature sets the sky, rainfall the rain, pH the soil colour, and N, P and K the grains in the soil. The recommended crop then grows in it. History is saved in the browser's `localStorage`, because a serverless function can't keep files between requests. It can be downloaded as CSV.
-5. **Deployment.** Vercel detects FastAPI from `requirements.txt` and `app/main.py`, installs the pinned packages, and runs the app as a serverless function. Files in `public/` are served from Vercel's CDN.
+## Project files
 
-## Data sources and limits
+```
+smart-crop-advisor/
+├── app/main.py        the API
+├── public/            the website and its photos
+├── models/            trained models and their details
+├── data/              the two datasets
+├── docs/              screenshots
+├── train.py           trains the models
+├── test_app.py        checks the top 3 logic
+└── requirements.txt   Python packages
+```
 
-- Crop recommendation data: [Harvestify](https://github.com/Gladiator07/Harvestify) (2,200 rows).
-- Crop yield data: "Crop Yield in Indian States" (Kaggle, 1997–2020), copy from [RamNaresh-2007/Ml-Agri](https://github.com/RamNaresh-2007/Ml-Agri).
-- Coconut yield is counted in **nuts** per hectare in the source data, not tonnes. The app labels it that way.
-- The recommendation dataset's rainfall (20–300 mm) is not yearly, while the yield model uses annual rainfall (300–6,500 mm). The prefilled value is a starting point to adjust.
+## Good to know
+
+- The top 3 ranks crops by weight, not price. Heavy crops such as sugarcane come first where they are grown.
+- It only ranks crops with at least 3 past records for that state and season.
+- 12 of the 22 recommended crops have harvest data. The app says so when a crop has none.
+- The crop data's rainfall (20 to 300 mm) is not yearly, but the harvest model needs yearly rainfall, so enter that separately.
+- Results come from past data. Check local advice before planting.
+
+## Credits
+
+- Crop data: [Harvestify](https://github.com/Gladiator07/Harvestify)
+- Harvest data: "Crop Yield in Indian States" (Kaggle), copy from [Ml-Agri](https://github.com/RamNaresh-2007/Ml-Agri)
+- Photos (CC0): [tea rows](https://wordpress.org/photos/photo/99369d7420/) and [leaves](https://wordpress.org/photos/photo/2146aeda6d/) from the WordPress Photo Directory
 
 ---
 
-Built by Rahul Anand · [github.com/itzRahulanand](https://github.com/itzRahulanand)
+Built by **Rahul Anand** · [GitHub](https://github.com/itzRahulanand)

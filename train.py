@@ -10,7 +10,8 @@ import joblib
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-from sklearn.metrics import accuracy_score, r2_score
+from sklearn.metrics import (accuracy_score, mean_absolute_error, median_absolute_error, precision_recall_fscore_support,
+                             r2_score, root_mean_squared_error)
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
@@ -31,8 +32,15 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_
 
 crop_model = RandomForestClassifier(n_estimators=100, max_depth=15, random_state=42)
 crop_model.fit(X_train, y_train)
-crop_accuracy = accuracy_score(y_test, crop_model.predict(X_test))
-print(f"Crop model accuracy: {crop_accuracy:.2%}")
+crop_pred = crop_model.predict(X_test)
+crop_accuracy = accuracy_score(y_test, crop_pred)
+precision, recall, f1, _ = precision_recall_fscore_support(y_test, crop_pred, average="macro")
+print(f"Crop model: accuracy {crop_accuracy:.2%}, precision {precision:.2%}, recall {recall:.2%}, F1 {f1:.2%}")
+
+# The usual range of each reading per crop (middle 80% of its samples), so the app can show why a crop fits
+low = crop_df.groupby("label")[CROP_FEATURES].quantile(0.1).round(1)
+high = crop_df.groupby("label")[CROP_FEATURES].quantile(0.9).round(1)
+crop_ranges = {crop: {f: [float(low.loc[crop, f]), float(high.loc[crop, f])] for f in CROP_FEATURES} for crop in low.index}
 
 # ---------------------------------------------------------------
 # 2. Yield prediction (regression)
@@ -62,8 +70,17 @@ yield_model = Pipeline([
     ("forest", RandomForestRegressor(n_estimators=100, max_depth=20, min_samples_leaf=2, random_state=42, n_jobs=-1)),
 ])
 yield_model.fit(X_train, y_train)
-yield_r2 = r2_score(y_test, yield_model.predict(X_test))
-print(f"Yield model R2: {yield_r2:.3f}")
+yield_pred = yield_model.predict(X_test)
+yield_r2 = r2_score(y_test, yield_pred)
+# The source counts coconut in nuts and these fibres in bales, not tonnes. Coconut (thousands of nuts per hectare)
+# dominates R2, so score the crops measured in tonnes separately.
+UNITS = {"Coconut": "nuts", "Cotton(lint)": "bales", "Jute": "bales", "Mesta": "bales"}
+tonnes = ~pd.Series(X_test[:, 0]).isin(UNITS).to_numpy()
+yield_r2_tonnes = r2_score(y_test[tonnes], yield_pred[tonnes])
+yield_median_error = median_absolute_error(y_test[tonnes], yield_pred[tonnes])
+print(f"Yield model R2: {yield_r2:.3f} (crops in tonnes only: {yield_r2_tonnes:.3f}, median error {yield_median_error:.2f} t/ha)")
+print(f"  crops in tonnes: MAE {mean_absolute_error(y_test[tonnes], yield_pred[tonnes]):.2f}, "
+      f"RMSE {root_mean_squared_error(y_test[tonnes], yield_pred[tonnes]):.2f} t/ha")
 
 # ---------------------------------------------------------------
 # 3. Link the two datasets: recommendation name -> yield-data name
@@ -87,6 +104,14 @@ for crop in sorted(crop_df["label"].unique()):
         crop_name_map[crop] = match
 print(f"Crops with yield data: {len(crop_name_map)} of {crop_df['label'].nunique()}")
 
+# Crops really grown in each state and season (3+ records), so the app never ranks a crop the model has not seen there.
+# Crops counted in nuts or bales are left out, because their numbers can't be compared with tonnes.
+in_tonnes = yield_df[~yield_df["Crop"].isin(UNITS)]
+grown = {}
+for (state, season, crop), n in in_tonnes.groupby(["State", "Season", "Crop"]).size().items():
+    if n >= 3:
+        grown.setdefault(state, {}).setdefault(season, []).append(crop)
+
 # ---------------------------------------------------------------
 # 4. Save models (compressed) and metadata for the API and frontend
 # ---------------------------------------------------------------
@@ -99,7 +124,11 @@ metadata = {
     "seasons": sorted(yield_df["Season"].unique()),
     "states": sorted(yield_df["State"].unique()),
     "crop_name_map": crop_name_map,
-    "scores": {"crop_accuracy": round(crop_accuracy, 4), "yield_r2": round(yield_r2, 4)},
+    "crop_ranges": crop_ranges,
+    "units": UNITS,
+    "grown": grown,
+    "scores": {"crop_accuracy": round(crop_accuracy, 4), "yield_r2": round(yield_r2, 4),
+               "yield_r2_tonnes": round(yield_r2_tonnes, 4), "yield_median_error": round(yield_median_error, 4)},
     "rows": {"crop": len(crop_df), "yield": len(yield_df)},
 }
 with open("models/metadata.json", "w") as f:

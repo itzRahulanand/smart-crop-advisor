@@ -5,221 +5,324 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Crop Advisor</title>
   <meta name="description" content="Recommends the best crop for your soil and weather, then predicts the expected yield.">
-  <meta name="theme-color" content="#ffffff">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <meta property="og:title" content="Smart Crop Advisor by Rahul Anand">
+  <meta property="og:description" content="Enter soil and weather readings to see which crop fits, why, and how much it could yield. Built with scikit-learn and FastAPI.">
+  <meta property="og:type" content="website">
+  <script>
+    // Set the theme before anything is drawn, so a dark page never flashes light
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem('theme'); } catch { /* storage blocked: use the system setting */ }
+    document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23232a1c'/><path d='M12 19v-8M12 13c0-4 2.500-6.500 7-6.500 0 4.500-2.500 6.500-7 6.500ZM12 16c0-3.500-2.500-5.500-6-5.500 0 3.500 2.500 5.500 6 5.500Z' fill='%23d6f03c' stroke='%23d6f03c' stroke-linejoin='round'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --ink: #16283c; --muted: #51606f; --line: #d3dce3; --edge: #8292a1; --wash: #eef3f6;
-      --marigold: #f5b01f; --marigold-deep: #e39c05; --focus: #1d5fa8; --error: #a8261c;
-      --gutter: clamp(1.25rem, 3vw, 2.75rem);
+      color-scheme: light;
+      --panel: #eae9e1; --card: #f3f2ec; --field: #ffffff; --ink: #1e2319; --muted: #565d4e; --line: #d8d7cc; --edge: #878d7d;
+      --lime: #d6f03c; --deep: #34422a; --on-deep: #f3f5ea; --on-deep-muted: #c8d1b9; --band: #6f9130; --track: #dedcd1; --error: #a52a1c;
+      --photo: url(field.jpg); --shade: linear-gradient(rgb(14 28 8 / .62), rgb(14 28 8 / .22) 260px, rgb(14 28 8 / .12));
+      /* A real spring, as a curve: it overshoots, settles back and stops. Only transforms move, so it stays smooth. */
+      --spring: linear(0, .25 6%, .8 15%, 1.14 23%, 1.24 29%, 1.2 34%, 1.02 45%, .94 53%, .95 59%, 1.01 72%, 1.02 80%, 1);
+    }
+    :root[data-theme=dark] {
+      color-scheme: dark;
+      --panel: #171c12; --card: #1d2317; --field: #262d1e; --ink: #f0f3e6; --muted: #b1baa2; --line: #343d2a; --edge: #7b866a;
+      --deep: #2c3b1f; --on-deep: #f3f5ea; --on-deep-muted: #c3cdb3; --band: #88ab3c; --track: #38412d; --error: #ffa08f;
+      --photo: url(field-dark.jpg); --shade: linear-gradient(rgb(6 10 3 / .5), rgb(6 10 3 / .3));
     }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    body { margin: 0; background: #fff; color: var(--ink); font: 400 1.0625rem/1.5 "Anek Latin", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-    h1, h2, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
+    body { margin: 0; background: #1b2a14; color: var(--ink); font: 500 1.0625rem/1.5 "Urbanist", system-ui, sans-serif; font-variant-numeric: tabular-nums lining-nums; -webkit-font-smoothing: antialiased; }
+    h1, h2, h3, p, dl, dd, ol { margin: 0; padding: 0; }
+    h1, h2, h3 { font-weight: 600; line-height: 1.15; letter-spacing: -.02em; }
+    a { color: inherit; }
     button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
-    button:disabled { cursor: not-allowed; opacity: .55; }
-    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--lime); }
 
-    /* ---------- Top bar ---------- */
-    .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 2rem; padding: .875rem var(--gutter); }
-    .brand { font-size: 1.3rem; font-weight: 700; font-stretch: 88%; letter-spacing: -.01em; }
-    .tabs { display: flex; padding: 4px; border-radius: 12px; background: var(--wash); }
-    .tab { min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 9px; background: none; color: var(--muted); font-weight: 600; }
-    .tab:hover { color: var(--ink); }
-    .tab[aria-selected=true] { background: var(--ink); color: #fff; }
+    /* The photo stays put behind every page. Text never sits on it directly, except the page title on a dark shade. */
+    .photo { position: fixed; inset: 0; z-index: -1; background: var(--shade), var(--photo) center / cover; }
 
-    /* ---------- Workspace: readings beside the field ---------- */
-    .work { display: grid; grid-template-columns: minmax(380px, 5fr) 8fr; min-height: max(760px, calc(100svh - 80px)); }
-    .panel { padding: clamp(1.25rem, 2.5vw, 2.25rem) var(--gutter) 2rem; }
-    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-    .panel-head h2, .below h2 { font-size: 1.6rem; font-weight: 700; font-stretch: 88%; line-height: 1.15; }
-    .text-btn { min-height: 32px; padding: 0 .15rem; border: 0; background: none; color: var(--focus); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; white-space: nowrap; }
-    .text-btn:hover:not(:disabled) { text-decoration-thickness: 2px; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    .switching * { transition: none !important; }
 
-    .reading { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 1rem; padding: .5rem 0; }
-    .reading label { display: flex; align-items: center; gap: .55rem; font-weight: 600; }
-    .reading svg { width: 14px; height: 14px; flex: none; stroke: var(--ink); stroke-width: 1.2; }
-    .amount { display: flex; align-items: baseline; gap: .4rem; }
-    .amount input { width: 5.25rem; padding: .25rem .5rem; border: 1px solid var(--edge); border-radius: 8px; background: #fff; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .amount span { width: 2.75rem; color: var(--muted); font-size: .9375rem; }
+    /* ---------- Buttons ---------- */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 48px; padding: 0 1.35rem; border: 0; border-radius: 24px; background: var(--line); color: var(--ink); font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .btn.lime { background: var(--lime); color: #1e2319; }
+    .small-btn { min-height: 38px; padding: 0 1rem; font-size: .9375rem; }
+    .btn:disabled { cursor: not-allowed; opacity: .6; }
+    .btn, .nav a, .brand { transition: transform .18s ease-out; }
+    @media (hover: hover) {
+      .btn:hover:not(:disabled), .nav a:hover, .brand:hover { transform: scale(1.06); transition: transform .65s var(--spring); }
+      .inputs > .btn:hover:not(:disabled) { transform: scale(1.03); } /* full-width buttons need less to feel the same */
+    }
+    .btn:active:not(:disabled), .nav a:active { transform: scale(.95) !important; transition: transform .08s ease-out; }
+
+    /* ---------- Side menu ---------- */
+    .side { position: fixed; inset: 0 auto 0 0; z-index: 2; display: flex; flex-direction: column; width: 228px; padding: 1.5rem 1rem; background: var(--panel); }
+    .side svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .brand { display: flex; align-items: center; gap: .6rem; padding: 0 .5rem; font-size: 1.125rem; font-weight: 700; line-height: 1.15; text-decoration: none; }
+    .brand svg { width: 38px; height: 38px; padding: 7px; border-radius: 12px; background: #232a1c; color: var(--lime); }
+    .nav { display: grid; gap: .35rem; margin-top: 2.25rem; }
+    .nav a { display: flex; align-items: center; gap: .75rem; min-height: 48px; padding: 0 1rem; border-radius: 16px; color: var(--muted); font-weight: 600; text-decoration: none; }
+    .nav a:hover { color: var(--ink); }
+    .nav a[aria-current] { background: var(--lime); color: #1e2319; }
+    .side-end { display: grid; gap: 1rem; margin-top: auto; }
+    .me { padding: .25rem .5rem; color: var(--muted); font-size: .9375rem; text-align: center; text-underline-offset: 4px; text-decoration-color: var(--edge); }
+    .me b { color: var(--ink); }
+    #theme > span { display: contents; }
+    #theme .to-light, [data-theme=dark] #theme .to-dark { display: none; }
+    [data-theme=dark] #theme .to-light { display: contents; }
+
+    /* ---------- Pages ---------- */
+    main { margin-left: 228px; padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1rem, 2.5vw, 2.25rem) 2.5rem; }
+    .page { max-width: 1240px; }
+    .title { margin-bottom: 1.75rem; color: #fff; text-shadow: 0 1px 14px rgb(0 0 0 / .45); }
+    .title h1 { font-size: clamp(2.1rem, 3.6vw, 3rem); }
+    .title p { margin-top: .4rem; font-size: 1.125rem; font-weight: 600; }
+    .card { padding: 1.4rem 1.5rem 1.5rem; border-radius: 26px; background: var(--card); }
+    .card.deep { background: var(--deep); color: var(--on-deep); }
+    .card h3 { font-size: 1.1875rem; }
+    .quiet { color: var(--muted); }
+    .small { font-size: .9375rem; line-height: 1.45; }
+    .deep .small { margin-top: 1.1rem; color: var(--on-deep-muted); }
+    .work { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 1rem; align-items: start; }
+    .result { display: grid; gap: 1rem; scroll-margin-top: 1rem; }
+    .pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem; }
+
+    /* ---------- Inputs ---------- */
+    .head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .9rem; }
+    .head h2 { font-size: 1.1875rem; }
+    .reading { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: .2rem 0; }
+    .reading label, .fields label { font-weight: 600; }
+    .amount { display: flex; align-items: baseline; gap: .45rem; }
+    .amount input { width: 4.75rem; padding: .25rem .65rem; text-align: right; }
+    .amount span { width: 2.5rem; color: var(--muted); font-size: .9375rem; }
+    input[type=number], select { border: 1px solid var(--edge); border-radius: 12px; background-color: var(--field); font-weight: 600; }
     input[type=number] { appearance: textfield; -moz-appearance: textfield; }
     input[type=number]::-webkit-inner-spin-button { display: none; }
-
-    input[type=range] { --p: 50%; grid-column: 1 / -1; width: 100%; height: 28px; margin: 0; appearance: none; background: none; cursor: grab; }
-    input[type=range]:active { cursor: grabbing; }
-    input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) var(--p), var(--line) var(--p)); }
-    input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) var(--p), var(--line) var(--p)); }
-    input[type=range]::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 3px solid #fff; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
-    input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
-
-    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 1rem; }
+    input[type=range] { --p: 0; --fill: calc(9px + var(--p) * (100% - 18px)); grid-column: 1 / -1; appearance: none; width: 100%; height: 26px; margin: 0; background: linear-gradient(90deg, var(--ink) var(--fill), var(--track) var(--fill)) center / 100% 5px no-repeat; cursor: pointer; }
+    input[type=range]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border: 5px solid var(--ink); border-radius: 50%; background: var(--lime); }
+    input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 5px solid var(--ink); border-radius: 50%; background: var(--lime); }
+    .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem .75rem; }
     .wide { grid-column: 1 / -1; }
-    .fields label { display: block; margin-bottom: .3rem; font-weight: 600; }
-    .fields label span { color: var(--muted); font-weight: 400; }
-    .fields input, .fields select { width: 100%; height: 48px; padding: 0 .85rem; border: 1px solid var(--edge); border-radius: 10px; background-color: #fff; font-variant-numeric: tabular-nums; }
-    .fields select { appearance: none; padding-right: 2.25rem; background: #fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2316283c' stroke-width='1.8'><path d='m1 1.5 5 5 5-5'/></svg>") no-repeat right .9rem center / 12px; }
-    .fields ::placeholder { color: #6b7987; }
-    .hint { margin-top: .3rem; color: var(--muted); font-size: .9375rem; }
-    .note { margin-bottom: 1.25rem; padding: .8rem 1rem; border-radius: 10px; background: var(--wash); }
-
-    .go { min-height: 54px; width: 100%; margin-top: 1.25rem; padding: 0 1.5rem; border: 0; border-radius: 12px; background: var(--marigold); color: var(--ink); font-size: 1.125rem; font-weight: 700; transition: background .15s; }
-    .go:hover:not(:disabled) { background: var(--marigold-deep); }
-    .error { margin-top: 1rem; color: var(--error); font-weight: 600; }
+    .fields label { display: block; margin-bottom: .25rem; }
+    .fields label span { color: var(--muted); font-size: .9375rem; font-weight: 500; }
+    .fields input, .fields select { width: 100%; height: 46px; padding: 0 .85rem; }
+    .fields select { appearance: none; padding-right: 2rem; background: var(--field) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23878d7d' stroke-width='2'><path d='m1 1.5 5 5 5-5'/></svg>") no-repeat right .8rem center / 11px; }
+    .fields ::placeholder { color: var(--muted); opacity: .8; }
+    .hint { min-height: 2.6em; margin-top: .25rem; color: var(--muted); font-size: .9375rem; line-height: 1.3; }
+    .inputs > .btn { width: 100%; margin-top: 1rem; }
+    .error { margin-top: .9rem; color: var(--error); font-weight: 600; }
     .error:empty { display: none; }
 
-    /* ---------- The field ---------- */
-    .scene { position: relative; display: flex; flex-direction: column; overflow: hidden; min-width: 0; border-top-left-radius: 28px; background: var(--sky, #c5dcea); transition: background-color .4s; scroll-margin-top: 0; }
-    .rain { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask: var(--clear); mask: var(--clear); --clear: radial-gradient(ellipse 75% 50% at 22% 16%, transparent 80%, #000); } /* no rain behind the text */
-    .rain line { stroke: #46708f; stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .3s; }
-    .rain line.on { opacity: .34; }
-    .say { position: relative; z-index: 1; margin-bottom: auto; padding: clamp(1.5rem, 3.5vw, 3.25rem) clamp(1.25rem, 4vw, 3.5rem) 0; }
-    .say h2 { font-size: clamp(3.25rem, 7.4vw, 7.25rem); font-weight: 750; font-stretch: 78%; line-height: .88; letter-spacing: -.025em; text-wrap: balance; }
-    .say p { max-width: 34rem; margin-top: 1rem; font-size: 1.25rem; line-height: 1.4; }
-    .say p + p { margin-top: .35rem; font-size: 1.0625rem; }
-    .say .go { width: auto; background: var(--ink); color: #fff; }
-    .say .go:hover { background: #24405e; }
-    .land { position: relative; flex: none; width: 100%; height: clamp(400px, 52svh, 640px); display: block; overflow: visible; }
-    #soil { transition: fill .4s; }
-    .grain { opacity: 0; transition: opacity .3s; }
-    .grain.on { opacity: 1; }
-    .grow { animation: grow .9s cubic-bezier(.2, .9, .25, 1) both; }
-    @keyframes grow { from { transform: scale(.5, 0); } to { transform: none; } }
+    /* ---------- Results ---------- */
+    .stale { padding: .75rem 1.25rem; border-radius: 18px; background: var(--lime); color: #1e2319; font-weight: 600; }
+    .is-stale > :not(.stale) { filter: saturate(.25) brightness(.8); }
+    .answer h2 { margin: .1rem 0 .4rem; font-size: clamp(2.5rem, 4.2vw, 3.5rem); letter-spacing: -.035em; line-height: 1.05; }
+    .answer .btn { margin-top: 1.1rem; }
+    .answer p:last-child:not(.quiet) { margin-bottom: 0; }
 
-    /* ---------- Below the workspace ---------- */
-    .below { display: grid; grid-template-columns: 8fr 4fr; gap: 3rem clamp(2rem, 5vw, 5rem); padding: clamp(3rem, 6vw, 5rem) var(--gutter); }
-    .below > * { min-width: 0; }
-    .row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; }
-    .row div { display: flex; gap: 1.25rem; }
-    .scroll { margin-top: 1rem; overflow-x: auto; }
-    table { width: 100%; min-width: 34rem; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
-    th { padding: .5rem 1.25rem .5rem 0; color: var(--muted); font-size: .9375rem; font-weight: 500; }
-    td { padding: .8rem 1.25rem .8rem 0; border-top: 1px solid var(--line); vertical-align: top; }
-    td:first-child { font-weight: 700; }
-    td:not(:first-child) { color: var(--muted); }
-    .empty { margin-top: .75rem; color: var(--muted); }
-    .trust p { margin-top: .9rem; color: var(--muted); }
-    .trust strong { color: var(--ink); }
-    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding: 1.25rem var(--gutter); border-top: 1px solid var(--line); color: var(--muted); }
-    footer a { color: var(--focus); text-underline-offset: 4px; }
+    .rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; list-style: none; text-align: center; }
+    .ring { position: relative; max-width: 128px; margin: 0 auto; }
+    .ring svg { display: block; width: 100%; transform: rotate(-90deg); fill: none; stroke: rgb(255 255 255 / .16); stroke-width: 9; }
+    .ring .level { stroke: var(--lime); stroke-linecap: round; }
+    li:nth-child(2) .level { stroke: #a9cc4a; }
+    li:nth-child(3) .level { stroke: #e8b64c; }
+    .ring p { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+    .ring b { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; }
+    .ring span { color: var(--on-deep-muted); font-size: .875rem; }
+    .rings .name { margin-top: .55rem; font-weight: 600; line-height: 1.25; }
 
-    @media (max-width: 900px) {
-      .work, .below { grid-template-columns: minmax(0, 1fr); }
-      .work { min-height: 0; }
-      .scene { order: -1; border-radius: 0; }
-      .land { height: 270px; }
-      .rain { --clear: linear-gradient(transparent 40%, #000 55%); }
-      .say p { font-size: 1.125rem; }
-      .tabs { width: 100%; }
-      .tab { flex: 1; padding: 0 .5rem; }
+    .ranges { width: 100%; margin-top: .5rem; border-collapse: collapse; }
+    .ranges th { padding: .3rem 0; color: var(--muted); font-size: .9375rem; font-weight: 500; text-align: left; white-space: nowrap; }
+    .ranges td { padding: .45rem 0; border-top: 1px solid var(--line); white-space: nowrap; }
+    .ranges td:first-child { font-weight: 600; }
+    .ranges .usual, .ranges th:last-child { padding-left: 1.5rem; }
+    .ranges .plot { width: 48%; padding: 0 1.5rem; }
+    .ranges .flag { margin-left: .4rem; color: var(--muted); font-size: .9375rem; }
+    .track { position: relative; height: 10px; border-radius: 5px; background: var(--track); }
+    .track span { position: absolute; inset: 0 auto; min-width: 8px; border-radius: 5px; background: var(--band); }
+    .track i, .key i { width: 5px; height: 20px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+    .track i { position: absolute; top: -5px; margin-left: -2.5px; }
+    .key { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; margin-top: .5rem; color: var(--muted); font-size: .9375rem; }
+    .key span { display: inline-flex; align-items: center; gap: .5rem; }
+    .key u { flex: none; width: 24px; height: 10px; border-radius: 5px; background: var(--band); }
+
+    .facts { display: grid; grid-template-columns: max-content 1fr; margin-top: 1.1rem; }
+    .facts dt, .facts dd { padding: .6rem 1.75rem .6rem 0; border-top: 1px solid var(--line); }
+    .facts dt { color: var(--muted); }
+    .facts dd { padding-right: 0; font-weight: 600; }
+
+    /* ---------- Past results and About ---------- */
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.4rem; }
+    .scroll { overflow-x: auto; }
+    .history { width: 100%; min-width: 42rem; border-collapse: collapse; text-align: left; }
+    .history th { padding: 0 1.25rem .6rem 0; color: var(--muted); font-size: .9375rem; font-weight: 500; }
+    .history td { padding: .75rem 1.25rem .75rem 0; border-top: 1px solid var(--line); color: var(--muted); vertical-align: top; }
+    .history td:first-child { color: var(--ink); font-weight: 700; }
+    .about { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1rem; align-items: start; }
+    .about h2 { margin-bottom: .5rem; font-size: 1.5rem; }
+    .stats { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
+    .stats b { color: var(--lime); font-size: 2.75rem; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+
+    @media (max-width: 1180px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 1020px) { .work, .about { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 800px) {
+      /* The side menu becomes a top bar and a bottom tab bar */
+      .side { position: static; flex-direction: row; align-items: center; justify-content: space-between; width: auto; padding: .75rem 1rem; }
+      .side-end { margin: 0; }
+      .me { display: none; } /* the About page has the same link */
+      .nav { position: fixed; inset: auto .75rem max(.75rem, env(safe-area-inset-bottom)); z-index: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; margin: 0; padding: .4rem; border-radius: 24px; background: var(--panel); box-shadow: 0 6px 24px rgb(0 0 0 / .35); }
+      .nav a { flex-direction: column; justify-content: center; gap: .15rem; min-height: 54px; padding: 0; border-radius: 18px; font-size: .8125rem; line-height: 1.2; }
+      main { margin-left: 0; padding-bottom: 7rem; }
+      .card { padding: 1.25rem 1.15rem 1.35rem; }
+      .rings { gap: .6rem; }
+      .ring b { font-size: 1.25rem; }
     }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    @media (max-width: 600px) {
+      /* Range rows stack: name and numbers on one line, the plot under them */
+      .ranges thead { display: none; }
+      .ranges tr { display: grid; grid-template-columns: 1fr auto; padding: .65rem 0 .9rem; border-top: 1px solid var(--line); }
+      .ranges td { padding: 0; border: 0; }
+      .ranges .plot { order: 4; grid-column: 1 / -1; width: auto; padding: .7rem 4px 0; }
+      .ranges .usual { order: 3; grid-column: 1 / -1; padding: 0; color: var(--muted); font-size: .9375rem; }
+      .ranges .usual::before { content: "Usually "; }
+      .facts dt { padding-right: 1.1rem; }
+    }
+    @media (max-width: 350px) { #theme > span > span { font-size: 0; } #theme { gap: 0; padding: 0 1rem; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .btn:hover, .nav a:hover, .brand:hover { transform: none !important; } }
   </style>
 </head>
 
 <body>
-  <header class="top">
-    <h1 class="brand">Smart Crop Advisor</h1>
-    <div class="tabs" role="tablist" aria-label="Choose a tool">
-      <button class="tab" role="tab" id="tab-recommend" data-tab="recommend" aria-controls="panel-recommend">Find a crop</button>
-      <button class="tab" role="tab" id="tab-yield" data-tab="yield" aria-controls="panel-yield">Estimate harvest</button>
+  <div class="photo" aria-hidden="true"></div>
+
+  <header class="side">
+    <a class="brand" href="#crop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-9M12 13c0-4.500 2.800-7.500 8-7.500 0 5-2.800 7.500-8 7.500ZM12 16.500c0-4-2.800-6.300-7-6.300 0 4 2.800 6.300 7 6.300Z"/></svg>
+      <span>Smart Crop Advisor</span>
+    </a>
+    <nav class="nav" aria-label="Pages">
+      <a href="#crop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 14c0-5 3-8 8-8 0 5-3 8-8 8ZM12 17c0-4-3-7-8-7 0 4 3 7 8 7Z"/></svg><span>Find a crop</span></a>
+      <a href="#harvest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/></svg><span>Harvest</span></a>
+      <a href="#results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3.5 2M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg><span>Past results</span></a>
+      <a href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v6M12 7.5v.1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg><span>About</span></a>
+    </nav>
+    <div class="side-end">
+      <button type="button" class="btn" id="theme">
+        <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/></svg><span>Dark mode</span></span>
+        <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M18.400 5.600l-1.100 1.100M6.700 17.300l-1.100 1.100"/></svg><span>Light mode</span></span>
+      </button>
+      <a class="me" href="https://github.com/itzRahulanand" target="_blank" rel="noopener">Built by <b>Rahul Anand</b></a>
     </div>
   </header>
 
   <main>
-    <div class="work">
-      <!-- ================= Readings ================= -->
-      <section class="panel" id="panel-recommend" role="tabpanel" aria-labelledby="tab-recommend">
-        <form id="recommend-form" novalidate>
-          <div class="panel-head">
-            <h2>Your field</h2>
-            <button type="button" class="text-btn" id="recommend-sample">Try another example</button>
-          </div>
-          <!-- The N, P and K markers match the grains drawn in the soil -->
-          <div class="reading"><label for="N"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="#f7e7b4"/></svg>Nitrogen</label><div class="amount"><input id="N" name="N" type="number" step="any" min="0" max="300" required><span>kg/ha</span></div></div>
-          <div class="reading"><label for="P"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1 13 12H1Z" fill="#f3a36f"/></svg>Phosphorus</label><div class="amount"><input id="P" name="P" type="number" step="any" min="0" max="300" required><span>kg/ha</span></div></div>
-          <div class="reading"><label for="K"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2h10v10H2Z" fill="#a8d3e6"/></svg>Potassium</label><div class="amount"><input id="K" name="K" type="number" step="any" min="0" max="300" required><span>kg/ha</span></div></div>
-          <div class="reading"><label for="ph">Soil pH</label><div class="amount"><input id="ph" name="ph" type="number" step="any" min="0" max="14" data-step="0.1" required><span></span></div></div>
-          <div class="reading"><label for="temperature">Temperature</label><div class="amount"><input id="temperature" name="temperature" type="number" step="any" min="-10" max="60" data-step="0.5" required><span>°C</span></div></div>
-          <div class="reading"><label for="humidity">Humidity</label><div class="amount"><input id="humidity" name="humidity" type="number" step="any" min="0" max="100" required><span>%</span></div></div>
-          <div class="reading"><label for="rainfall">Rainfall</label><div class="amount"><input id="rainfall" name="rainfall" type="number" step="any" min="0" max="5000" data-max="500" required><span>mm</span></div></div>
-          <p class="error" id="recommend-error" role="alert"></p>
-          <button type="submit" class="go" id="recommend-btn">Find a crop</button>
-        </form>
-      </section>
-
-      <section class="panel" id="panel-yield" role="tabpanel" aria-labelledby="tab-yield" hidden>
-        <form id="yield-form" novalidate>
-          <div class="panel-head">
-            <h2>Your planting</h2>
-            <button type="button" class="text-btn" id="yield-sample">Use an example</button>
-          </div>
-          <p class="note" id="prefill-note" hidden></p>
-          <div class="fields">
-            <div class="wide"><label for="crop">Crop</label><select id="crop" name="crop" required><option value="">Loading…</option></select></div>
-            <div><label for="season">Season</label><select id="season" name="season" required><option value="">Loading…</option></select></div>
-            <div><label for="state">State</label><select id="state" name="state" required><option value="">Loading…</option></select></div>
-            <div><label for="area">Area <span>(hectares)</span></label><input id="area" name="area" type="number" step="any" min="0.01" max="100000000" placeholder="1000" required></div>
-            <div><label for="yield-rainfall">Yearly rainfall <span>(mm)</span></label><input id="yield-rainfall" name="rainfall" type="number" step="any" min="0" max="10000" placeholder="1200" required></div>
-            <div><label for="fertilizer">Total fertilizer <span>(kg)</span></label><input id="fertilizer" name="fertilizer" type="number" step="any" min="0" max="10000000000" placeholder="130000" aria-describedby="fertilizer-hint" required><p class="hint" id="fertilizer-hint"></p></div>
-            <div><label for="pesticide">Total pesticide <span>(kg)</span></label><input id="pesticide" name="pesticide" type="number" step="any" min="0" max="100000000" placeholder="260" aria-describedby="pesticide-hint" required><p class="hint" id="pesticide-hint"></p></div>
-          </div>
-          <p class="error" id="yield-error" role="alert"></p>
-          <button type="submit" class="go" id="yield-btn">Estimate harvest</button>
-        </form>
-      </section>
-
-      <!-- ================= The field: drawn from the readings ================= -->
-      <section class="scene" id="scene" aria-label="Result">
-        <svg class="rain" id="rain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="say" id="say" aria-live="polite"></div>
-        <svg class="land" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <path d="M-500 250C-300 190-120 215 60 205S330 130 520 178s300 10 480 20 300-30 500 10v200H-500Z" fill="#8fb0b4"/>
-          <path d="M-500 285c220-50 420-20 610-38s330 26 520 4 330-30 870 20v140H-500Z" fill="#5f8f7d"/>
-          <path id="soil" d="M-500 312Q-250 300 0 310t500-2 500 4 500-4v260H-500Z"/>
-          <path d="M-500 400q250-22 500 0t500-4 500 6 500-6v180H-500Z" fill="#1d0d08" opacity=".16"/>
-          <path d="M-500 486q250 20 500-4t500 8 500-8 500 4v90H-500Z" fill="#1d0d08" opacity=".2"/>
-          <g id="grains"></g>
-          <g id="plants"></g>
-        </svg>
-      </section>
+    <!-- ================= Find a crop ================= -->
+    <div class="page" id="page-crop">
+      <div class="title"><h1>Find a crop</h1><p>See which crop suits your soil and weather, and why.</p></div>
+      <div class="work">
+        <form class="inputs card" id="recommend-form" novalidate>
+        <div class="head">
+          <h2>Field readings</h2>
+          <button type="button" class="btn small-btn" id="recommend-sample">New example</button>
+        </div>
+        <!-- min and max are what the API accepts; data-min and data-max are the slider's, close to the training data -->
+        <div class="reading"><label for="N">Nitrogen</label><div class="amount"><input id="N" name="N" type="number" step="any" min="0" max="300" data-max="150" required><span>kg/ha</span></div></div>
+        <div class="reading"><label for="P">Phosphorus</label><div class="amount"><input id="P" name="P" type="number" step="any" min="0" max="300" data-max="150" required><span>kg/ha</span></div></div>
+        <div class="reading"><label for="K">Potassium</label><div class="amount"><input id="K" name="K" type="number" step="any" min="0" max="300" data-max="210" required><span>kg/ha</span></div></div>
+        <div class="reading"><label for="ph">Soil pH</label><div class="amount"><input id="ph" name="ph" type="number" step="any" min="0" max="14" data-min="3" data-max="10" data-step="0.1" required><span></span></div></div>
+        <div class="reading"><label for="temperature">Temperature</label><div class="amount"><input id="temperature" name="temperature" type="number" step="any" min="-10" max="60" data-min="5" data-max="45" data-step="0.5" required><span>°C</span></div></div>
+        <div class="reading"><label for="humidity">Humidity</label><div class="amount"><input id="humidity" name="humidity" type="number" step="any" min="0" max="100" required><span>%</span></div></div>
+        <div class="reading"><label for="rainfall">Rainfall</label><div class="amount"><input id="rainfall" name="rainfall" type="number" step="any" min="0" max="5000" data-max="300" required><span>mm</span></div></div>
+        <p class="error" id="recommend-error" role="alert"></p>
+        <button type="submit" class="btn lime" id="recommend-btn">Find a crop</button>
+      </form>
+        <div class="result" id="recommend-result" aria-live="polite"><section class="card"><p>The best match for your readings will appear here.</p></section></div>
+      </div>
     </div>
 
-    <div class="below">
-      <section>
-        <div class="row">
-          <h2>Past results</h2>
-          <div>
-            <button type="button" class="text-btn" id="download-csv">Download CSV</button>
-            <button type="button" class="text-btn" id="clear-history">Clear</button>
-          </div>
+    <!-- ================= Estimate harvest ================= -->
+    <div class="page" id="page-harvest" hidden>
+      <div class="title"><h1>Estimate harvest</h1><p>See your expected yield and the top 3 crops for your season and state.</p></div>
+      <div class="work">
+        <form class="inputs card" id="yield-form" novalidate>
+        <div class="head">
+          <h2>Planting details</h2>
+          <button type="button" class="btn small-btn" id="yield-sample">Use an example</button>
         </div>
-        <p class="empty" id="history-empty">Results you run are listed here and saved only in this browser.</p>
-        <div class="scroll" id="history-table">
-          <table>
-            <thead><tr><th>Result</th><th>Tool</th><th>Readings</th><th>When</th></tr></thead>
+        <div class="fields">
+          <div class="wide"><label for="crop">Crop</label><select id="crop" name="crop" required><option value="">Loading…</option></select></div>
+          <div><label for="season">Season</label><select id="season" name="season" required><option value="">Loading…</option></select></div>
+          <div><label for="state">State</label><select id="state" name="state" required><option value="">Loading…</option></select></div>
+          <div><label for="area">Area <span>(ha)</span></label><input id="area" name="area" type="number" step="any" min="0.01" max="100000000" placeholder="1000" required></div>
+          <div><label for="yield-rainfall">Yearly rain <span>(mm)</span></label><input id="yield-rainfall" name="rainfall" type="number" step="any" min="0" max="10000" placeholder="1200" required></div>
+          <div><label for="fertilizer">Fertilizer <span>(total kg)</span></label><input id="fertilizer" name="fertilizer" type="number" step="any" min="0" max="10000000000" placeholder="130000" aria-describedby="fertilizer-hint" required><p class="hint" id="fertilizer-hint"></p></div>
+          <div><label for="pesticide">Pesticide <span>(total kg)</span></label><input id="pesticide" name="pesticide" type="number" step="any" min="0" max="100000000" placeholder="260" aria-describedby="pesticide-hint" required><p class="hint" id="pesticide-hint"></p></div>
+        </div>
+        <p class="error" id="yield-error" role="alert"></p>
+        <button type="submit" class="btn lime" id="yield-btn">Estimate harvest</button>
+      </form>
+        <div class="result" id="yield-result" aria-live="polite"><section class="card"><p>Your yield and the top 3 crops will appear here.</p></section></div>
+      </div>
+    </div>
+
+    <!-- ================= Past results ================= -->
+    <div class="page" id="page-results" hidden>
+      <div class="title"><h1>Past results</h1><p>Everything you have run, saved only in this browser.</p></div>
+      <section class="card" id="history-empty">
+        <p>Nothing here yet. Results appear after you find a crop or estimate a harvest.</p>
+        <div class="actions"><a class="btn lime" href="#crop">Find a crop</a></div>
+      </section>
+      <section class="card" id="history" hidden>
+        <div class="scroll">
+          <table class="history">
+            <thead><tr><th>Result</th><th>Tool</th><th>Inputs</th><th>When</th></tr></thead>
             <tbody id="history-body"></tbody>
           </table>
         </div>
-      </section>
-      <section class="trust">
-        <h2>How far to trust it</h2>
-        <p id="trust-crop">The crop model was tested on soil samples it had never seen.</p>
-        <p id="trust-yield">The harvest model was tested on records it had never seen.</p>
-        <p>Both learn from past data, so check a result against local advice before you plant.</p>
+        <div class="actions">
+          <button type="button" class="btn lime" id="download-csv">Download CSV</button>
+          <button type="button" class="btn" id="clear-history">Clear all</button>
+        </div>
       </section>
     </div>
-  </main>
 
-  <footer>
-    <span>Built by Rahul Anand</span>
-    <a href="https://github.com/itzRahulanand" target="_blank" rel="noopener">GitHub</a>
-  </footer>
+    <!-- ================= About ================= -->
+    <div class="page" id="page-about" hidden>
+      <div class="title"><h1>About this project</h1><p>Built end to end by Rahul Anand, from the models to the interface.</p></div>
+      <div class="about">
+        <section class="card">
+          <h2>What it does</h2>
+          <p>Smart Crop Advisor helps a farmer decide what to grow and how much to expect from it.</p>
+          <dl class="facts">
+            <dt>Models</dt><dd>Two scikit-learn random forests. One ranks 22 crops from seven readings, the other estimates yield per hectare.</dd>
+            <dt>Data</dt><dd>2,200 soil samples, and 19,689 Indian harvest records from 1997 to 2020.</dd>
+            <dt>API</dt><dd>Python and FastAPI. Every request is checked, and values the models can't handle get a clear error.</dd>
+            <dt>Interface</dt><dd>Plain HTML, CSS and JavaScript, with no framework or build step.</dd>
+          </dl>
+          <div class="actions">
+            <a class="btn lime" href="https://github.com/itzRahulanand/smart-crop-advisor" target="_blank" rel="noopener">View the code</a>
+            <a class="btn" href="/docs">Try the API</a>
+          </div>
+        </section>
+        <section class="card deep">
+          <h2>How accurate it is</h2>
+          <p>Both models were tested on records they had never seen.</p>
+          <div class="stats">
+            <div><b id="score-crop">–</b><p>of soil samples matched to the right crop</p></div>
+            <div><b id="score-yield">–</b><p>or less was the error on half of the harvest estimates, for crops counted in tonnes</p></div>
+          </div>
+          <p class="small">The models learn from past data, so check a result against local advice before planting.</p>
+        </section>
+      </div>
+    </div>
+  </main>
 
 <script>
 // ============================================================
@@ -229,7 +332,7 @@ const $ = (id) => document.getElementById(id);
 const NAMES = { kidneybeans: 'Kidney beans', pigeonpeas: 'Pigeon peas', mothbeans: 'Moth beans', mungbean: 'Mung bean', blackgram: 'Black gram' };
 const prettyName = (c) => NAMES[c] || c.charAt(0).toUpperCase() + c.slice(1);
 const fmt = (n, digits = 2) => Number(n).toLocaleString('en-IN', { maximumFractionDigits: digits });
-const clamp01 = (n) => Math.min(1, Math.max(0, n));
+const percent = (p) => Math.round(p * 100) + '%';
 
 // Call the API. Returns the JSON, or throws an Error with the server's message.
 async function api(path, body) {
@@ -269,7 +372,7 @@ function onSubmit(name, run) {
     btn.textContent = 'Working…';
     try {
       await run(readForm(form));
-      if (matchMedia('(max-width: 900px)').matches) $('scene').scrollIntoView({ behavior: 'smooth' });
+      if (matchMedia('(max-width: 1020px)').matches) $(name + '-result').scrollIntoView({ behavior: 'smooth' });
     } catch (err) {
       error.textContent = err.message;
     } finally {
@@ -279,152 +382,86 @@ function onSubmit(name, run) {
   });
 }
 
+// A result only describes the inputs it was run with, so say so when they change
+function markStale(name, message) {
+  const box = $(name + '-result');
+  if (!box.dataset.done || box.classList.contains('is-stale')) return;
+  box.classList.add('is-stale');
+  box.prepend(Object.assign(document.createElement('p'), { className: 'stale', textContent: message }));
+}
+function showResult(name, html) {
+  const box = $(name + '-result');
+  box.innerHTML = html; // only numbers, and names the server has checked against its own lists
+  box.classList.remove('is-stale');
+  box.dataset.done = 'yes';
+}
+
 // ============================================================
-// Drawing the field
+// Dark mode: the new theme splashes out from the button
 // ============================================================
-const GROUND = 312;
-// Same "random" layout on every visit
-let seed = 7;
-const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
-// [shape, fruit or flower colour] for each crop, matched on the start of its name in either dataset
-const PLANTS = [
-  [/^(rice|wheat|barley)/i, 'grass', '#e2b33c'], [/^maize/i, 'grass', '#f2c230'],
-  [/^(jowar|bajra|ragi|small millets|other cereals|sugarcane|jute|mesta|sannhamp)/i, 'grass', '#b98544'],
-  [/^cotton/i, 'bush', '#ffffff'], [/^(coffee|dry chillies)/i, 'bush', '#c4281f'],
-  [/^(coconut|arecanut)/i, 'palm', '#8a5a2c'], [/^banana/i, 'palm', '#f4cf3a'], [/^papaya/i, 'palm', '#ee9a2f'],
-  [/^mango/i, 'tree', '#f2a72c'], [/^apple/i, 'tree', '#cf3428'], [/^orange/i, 'tree', '#f08a1d'],
-  [/^pomegranate/i, 'tree', '#b3243f'], [/^cashew/i, 'tree', '#e8b04a'],
-  [/^grapes/i, 'bush', '#6b3a78'], [/^watermelon/i, 'vine', '#2f6b35'], [/^muskmelon/i, 'vine', '#e6c47a'],
-];
-const LEAF = ['#2f7a3b', '#3f9148', '#276631'];
-const SPACING = { grass: 52, bush: 105, tree: 235, palm: 195, vine: 170 };
-
-// Each shape is drawn standing on (0, 0)
-const DRAW = {
-  grass(color) {
-    const h = 135 + rnd() * 35;
-    let s = '';
-    for (const lean of [-46, -26, 24, 44]) {
-      s += `<path d="M-3 0Q${lean * .25} ${-h * .62} ${lean} ${-h * (.5 + rnd() * .2)}Q${lean * .45} ${-h * .5} 4 0Z" fill="${LEAF[Math.floor(rnd() * 3)]}"/>`;
-    }
-    s += `<path d="M0 0Q2 ${-h * .6} 10 ${-h}" fill="none" stroke="${LEAF[2]}" stroke-width="4"/>`;
-    for (let i = 0; i < 6; i++) s += `<ellipse cx="${10 + (i % 2 ? 6 : -4) + i}" cy="${-h + 20 - i * 8}" rx="4.5" ry="8" fill="${color}" transform="rotate(${i % 2 ? 24 : -18} ${10 + i} ${-h + 20 - i * 8})"/>`;
-    return s;
-  },
-  bush(color) {
-    let s = `<path d="M0 0V-112M0-34-30-66M0-48 32-84M0-78-24-104" fill="none" stroke="#4c6a35" stroke-width="5" stroke-linecap="round"/>`;
-    const spots = [[-34, -68], [34, -86], [-26, -108], [0, -124], [-14, -50], [18, -58], [20, -112], [-44, -88]];
-    spots.forEach(([x, y], i) => { s += `<ellipse cx="${x}" cy="${y}" rx="21" ry="12" fill="${LEAF[i % 3]}" transform="rotate(${x < 0 ? 28 : -28} ${x} ${y})"/>`; });
-    spots.slice(0, 5).forEach(([x, y]) => { s += `<circle cx="${x + 5}" cy="${y + 9}" r="7" fill="${color}"/>`; });
-    return s;
-  },
-  tree(color) {
-    let s = `<path d="M-9 0Q-4-50-7-100H8Q4-50 11 0Z" fill="#6b4a33"/>`;
-    [[-46, -122, 44], [44, -124, 46], [0, -168, 52], [0, -112, 46]].forEach(([x, y, r], i) => { s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${LEAF[i % 3]}"/>`; });
-    [[-56, -108], [-26, -146], [12, -186], [34, -136], [60, -112], [2, -108], [-30, -92]].forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="9" fill="${color}"/>`; });
-    return s;
-  },
-  palm(color) {
-    let s = `<path d="M-8 0Q4-90-3-176H7Q14-90 9 0Z" fill="#8b6a48"/>`;
-    [[-92, -150], [-74, -206], [-22, -236], [38, -232], [84, -196], [92, -140]].forEach(([x, y], i) => { s += `<path d="M2-176Q${x * .5} ${y - 26} ${x} ${y}Q${x * .45} ${y + 12} 2-176Z" fill="${LEAF[i % 3]}"/>`; });
-    [[-9, -164], [10, -162], [0, -152]].forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="9" fill="${color}"/>`; });
-    return s;
-  },
-  vine(color) {
-    let s = `<path d="M-76-8Q-40-44 0-12T76-14" fill="none" stroke="#4c6a35" stroke-width="5"/>`;
-    [[-62, -26], [-30, -38], [8, -32], [40, -36], [68, -26]].forEach(([x, y], i) => { s += `<ellipse cx="${x}" cy="${y}" rx="22" ry="15" fill="${LEAF[i % 3]}"/>`; });
-    return s + `<ellipse cx="-14" cy="-18" rx="29" ry="22" fill="${color}"/><ellipse cx="52" cy="-13" rx="21" ry="16" fill="${color}"/>`;
-  },
-};
-
-function plant(crop) {
-  if (!crop) { $('plants').innerHTML = ''; return; }
-  const [, shape, color] = PLANTS.find(([re]) => re.test(crop)) || [null, 'bush', '#d9c04c']; // pulses and spices are bushes
-  const gap = SPACING[shape];
-  let out = '';
-  // Start at the centre so narrow screens, which crop the sides, always show a plant
-  for (let i = -Math.ceil(800 / gap); i * gap <= 800; i++) {
-    const x = 500 + i * gap, size = .88 + rnd() * .22;
-    const root = 30 + rnd() * 34;
-    out += `<g transform="translate(${x} ${GROUND}) scale(${size.toFixed(2)})">
-      <path d="M0-2V${root + 18}M0 8Q-14 20-20 ${root}M0 12Q14 24 22 ${root - 6}" fill="none" stroke="#e6cfae" stroke-width="2.5" stroke-linecap="round" opacity=".75"/>
-      <g class="grow" style="animation-delay:${Math.abs(i) * Math.min(90, gap)}ms">${DRAW[shape](color)}</g></g>`;
+// One frame of the splash, as a CSS polygon. Every frame has the same number of points, so the browser can
+// blend between them. "grown" runs from 0 (nothing) to 1 (the whole screen is covered).
+function splashFrame(x, y, reach, grown) {
+  const points = [], tau = Math.PI * 2, drops = 14, smooth = 14, round = 20;
+  const at = (cx, cy, angle, radius) => points.push(`${(cx + Math.cos(angle) * radius).toFixed(1)}px ${(cy + Math.sin(angle) * radius).toFixed(1)}px`);
+  const edge = (a) => reach * grown * (1 + (1 - grown) * (0.22 * Math.sin(a * 5 + 1) + 0.16 * Math.sin(a * 9 + 4) + 0.1 * Math.sin(a * 14)));
+  for (let d = 0; d < drops; d++) {
+    const start = d / drops * tau;
+    for (let i = 0; i < smooth; i++) at(x, y, start + i / smooth * tau / drops, edge(start + i / smooth * tau / drops));
+    // A droplet thrown ahead of the edge, joined to it by a line too thin to see
+    const angle = start + 0.97 * tau / drops, ahead = edge(angle) * (1.2 + 0.16 * Math.sin(d * 2.7));
+    const size = reach * 0.11 * grown * (1 - grown) * (1 + 0.7 * Math.sin(d * 4.1));
+    at(x, y, angle, edge(angle));
+    for (let i = 0; i <= round; i++) at(x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead, angle + Math.PI + i / round * tau, size);
+    at(x, y, angle, edge(angle));
   }
-  $('plants').innerHTML = out;
+  return `polygon(${points.join(',')})`;
 }
 
-// Grains and rain are drawn once; readings decide how many are visible
-const GRAINS = {
-  N: (x, y) => `<circle class="grain" cx="${x}" cy="${y}" r="5" fill="#f7e7b4"/>`,
-  P: (x, y) => `<path class="grain" d="M${x} ${y - 6}l6 11h-12Z" fill="#f3a36f"/>`,
-  K: (x, y) => `<path class="grain" d="M${x - 4.5} ${y - 4.5}h9v9h-9Z" fill="#a8d3e6"/>`,
-};
-$('grains').innerHTML = Object.entries(GRAINS).map(([k, draw]) =>
-  `<g id="grains-${k}">${Array.from({ length: 75 }, () => draw(Math.round(rnd() * 1000), Math.round(345 + rnd() * 205))).join('')}</g>`).join('');
-$('rain').innerHTML = Array.from({ length: 110 }, () => { const x = rnd() * 104, y = rnd() * 80; return `<line x1="${x}" y1="${y}" x2="${x - 1}" y2="${y + 5}"/>`; }).join('');
-
-const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')})`;
-const showFirst = (nodes, count) => [...nodes].forEach((n, i) => n.classList.toggle('on', i < count));
-
-function drawField() {
-  const value = (id) => Number($(id).value);
-  // Cold blue, then pale blue at 22 °C, then hot yellow from 32 °C. All stay light so the dark text is always readable.
-  const t = value('temperature'), mild = [209, 231, 240];
-  $('scene').style.setProperty('--sky', t < 22 ? mix([168, 203, 228], mild, clamp01((t - 8) / 14)) : mix(mild, [255, 214, 128], clamp01((t - 22) / 10)));
-  // Acid soil is red laterite, neutral is dark loam, alkaline is pale
-  const ph = value('ph');
-  $('soil').style.fill = ph < 7 ? mix([150, 58, 32], [98, 62, 42], clamp01((ph - 4.5) / 2.5)) : mix([98, 62, 42], [140, 112, 82], clamp01((ph - 7) / 2));
-  for (const k of ['N', 'P', 'K']) showFirst($('grains-' + k).children, value(k) / 2);
-  showFirst($('rain').children, value('rainfall') / 3);
+async function setTheme(theme) {
+  const root = document.documentElement;
+  const apply = () => { root.dataset.theme = theme; };
+  try { localStorage.setItem('theme', theme); } catch { /* storage blocked: the choice lasts for this visit */ }
+  // Browsers without view transitions, and people who prefer less motion, get an instant switch
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
+  const button = $('theme').getBoundingClientRect();
+  const x = button.x + button.width / 2, y = button.y + button.height / 2;
+  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 1.05;
+  await loadPhoto(theme); // so the splash never reveals a photo that is still loading
+  root.classList.add('switching');
+  const splash = document.startViewTransition(apply);
+  splash.finished.finally(() => root.classList.remove('switching'));
+  try {
+    await splash.ready;
+    const frames = Array.from({ length: 17 }, (_, i) => splashFrame(x, y, reach, (i / 16) ** 1.6));
+    root.animate({ clipPath: frames }, { duration: 900, easing: 'cubic-bezier(.3, .1, .4, 1)', pseudoElement: '::view-transition-new(root)' });
+  } catch { /* the browser skipped the splash (hidden tab, quick double click): the theme still changed */ }
 }
-
-// ============================================================
-// What the field says: one message and one crop per tool
-// ============================================================
-const scenes = {
-  recommend: { title: 'What will grow here?', lines: ['Set your soil and weather readings, then find the best match among 22 crops.'] },
-  yield: { title: 'How much will it give?', lines: ['Choose a crop, a place and your inputs to estimate the harvest.'] },
-};
-let current = 'recommend';
-
-function renderScene() {
-  const { title, lines, crop, action } = scenes[current];
-  const heading = document.createElement('h2');
-  heading.textContent = title;
-  const parts = [heading, ...lines.map((line) => Object.assign(document.createElement('p'), { textContent: line }))];
-  if (action) {
-    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'go', id: 'link-yield', textContent: action.label });
-    btn.addEventListener('click', action.run);
-    parts.push(btn);
-  }
-  $('say').replaceChildren(...parts);
-  plant(crop);
+function loadPhoto(theme) {
+  const photo = new Image();
+  photo.src = theme === 'dark' ? 'field-dark.jpg' : 'field.jpg';
+  const tooSlow = new Promise((done) => setTimeout(done, 600)); // on a slow connection, switch anyway
+  return Promise.race([photo.decode().catch(() => {}), tooSlow]);
 }
+const otherTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('theme').addEventListener('click', () => setTheme(otherTheme()));
+addEventListener('load', () => loadPhoto(otherTheme())); // fetch the other photo early, so the first switch is smooth
 
 // ============================================================
-// Tabs (click, plus arrow keys as the ARIA tabs pattern expects)
+// Pages: each one has its own address (#crop, #harvest, #results, #about)
 // ============================================================
-const tabs = [...document.querySelectorAll('.tab')];
-function showTab(name) {
-  current = name;
-  tabs.forEach((tab) => {
-    const active = tab.dataset.tab === name;
-    tab.setAttribute('aria-selected', active);
-    tab.tabIndex = active ? 0 : -1;
-    $('panel-' + tab.dataset.tab).hidden = !active;
+const PAGES = ['crop', 'harvest', 'results', 'about'];
+function showPage() {
+  const name = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'crop';
+  PAGES.forEach((page) => { $('page-' + page).hidden = page !== name; });
+  document.querySelectorAll('.nav a').forEach((link) => {
+    if (link.hash === '#' + name) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   });
-  renderScene();
+  document.title = `${$('page-' + name).querySelector('h1').textContent} | Smart Crop Advisor`;
+  scrollTo(0, 0);
 }
-tabs.forEach((tab, i) => {
-  tab.addEventListener('click', () => showTab(tab.dataset.tab));
-  tab.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const next = tabs[(i + 1) % tabs.length]; // two tabs, so both arrows go to the other one
-    showTab(next.dataset.tab);
-    next.focus();
-  });
-});
+addEventListener('hashchange', showPage);
 
 // ============================================================
 // Find a crop
@@ -433,21 +470,14 @@ tabs.forEach((tab, i) => {
 const boxes = [...document.querySelectorAll('#recommend-form input[type=number]')];
 boxes.forEach((box) => {
   const range = document.createElement('input');
-  Object.assign(range, { type: 'range', min: box.min, max: box.dataset.max || box.max, step: box.dataset.step || 1, tabIndex: -1 });
+  Object.assign(range, { type: 'range', min: box.dataset.min || box.min, max: box.dataset.max || box.max, step: box.dataset.step || 1, tabIndex: -1 });
   range.setAttribute('aria-hidden', 'true'); // the number box is the accessible control
-  const fill = () => range.style.setProperty('--p', (range.value - range.min) / (range.max - range.min) * 100 + '%');
-  range.addEventListener('input', () => { box.value = range.value; fill(); readingsChanged(); });
-  box.addEventListener('input', () => { range.value = box.value || range.min; fill(); readingsChanged(); });
+  const fill = () => range.style.setProperty('--p', (range.value - range.min) / (range.max - range.min));
+  const changed = () => { fill(); markStale('recommend', 'The readings changed. Find a crop again to update this result.'); };
+  range.addEventListener('input', () => { box.value = range.value; changed(); });
+  box.addEventListener('input', () => { range.value = box.value || range.min; changed(); });
   box.closest('.reading').append(range);
 });
-
-// A result only describes the readings it was run with, so drop it when they change
-function readingsChanged() {
-  drawField();
-  if (!scenes.recommend.crop) return;
-  scenes.recommend = { title: 'What will grow here now?', lines: ['The readings changed. Find a crop again to update the match.'] };
-  renderScene();
-}
 
 // Real rows from the dataset, so the demo gives a confident answer
 const SOIL_SAMPLES = [
@@ -466,34 +496,71 @@ function loadSample() {
 }
 $('recommend-sample').addEventListener('click', loadSample);
 
+// Three rings side by side: used for the crop matches and for the top yields
+function rings(items) {
+  return `<ol class="rings">${items.map(({ name, value, unit, share }) => `<li>
+    <div class="ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle class="level" cx="50" cy="50" r="43" pathLength="100" stroke-dasharray="${share * 100} 100"${share < 0.005 ? ' visibility="hidden"' : ''}/></svg>
+      <p><b>${value}</b>${unit ? `<span>${unit}</span>` : ''}</p>
+    </div>
+    <p class="name">${name}</p></li>`).join('')}</ol>`;
+}
+
+// Where each reading sits against the crop's usual range, on the same scale as its slider
+function rangeRow(box, value, [low, high]) {
+  const row = box.closest('.reading'), slider = row.querySelector('[type=range]');
+  const at = (v) => Math.min(100, Math.max(0, (v - slider.min) / (slider.max - slider.min) * 100));
+  const unit = row.querySelector('.amount span').textContent;
+  const flag = value < low ? 'below' : value > high ? 'above' : '';
+  return `<tr>
+    <td>${row.querySelector('label').textContent}</td>
+    <td class="plot"><div class="track" aria-hidden="true"><span style="left:${at(low)}%;width:${at(high) - at(low)}%"></span><i style="left:${at(value)}%"></i></div></td>
+    <td>${fmt(value, 1)}${flag && `<span class="flag">${flag}</span>`}</td>
+    <td class="usual">${fmt(low, 1)} to ${fmt(high, 1)} ${unit}</td>
+  </tr>`;
+}
+
+function renderRecommendation(r, input) {
+  const name = prettyName(r.crop);
+  const inside = boxes.filter(({ id }) => input[id] >= r.usual_ranges[id][0] && input[id] <= r.usual_ranges[id][1]).length;
+  showResult('recommend', `
+    <div class="pair">
+      <section class="card answer">
+        <p class="quiet">Best match</p>
+        <h2>${name}</h2>
+        <p>${percent(r.confidence)} confident. ${inside} of 7 readings are in its usual range.</p>
+        ${r.yield_available ? '<button type="button" class="btn lime" id="link-yield">Estimate its harvest</button>' : `<p class="quiet">There is no harvest data for ${name.toLowerCase()}.</p>`}
+      </section>
+      <section class="card deep">
+        <h3>Closest crops</h3>
+        ${rings(r.top3.map((t) => ({ name: prettyName(t.crop), value: percent(t.probability), share: t.probability })))}
+      </section>
+    </div>
+    <section class="card">
+      <h3>Why ${name.toLowerCase()} fits</h3>
+      <p class="key"><span><i></i>Your reading</span><span><u></u>Usual range for ${name.toLowerCase()} (middle 80% of samples)</span></p>
+      <table class="ranges">
+        <thead><tr><th>Reading</th><th class="plot"></th><th>Yours</th><th>Usual range</th></tr></thead>
+        <tbody>${boxes.map((box) => rangeRow(box, input[box.id], r.usual_ranges[box.id])).join('')}</tbody>
+      </table>
+    </section>`);
+  if (r.yield_available) $('link-yield').addEventListener('click', () => openYieldFor(r.yield_crop));
+}
+
 onSubmit('recommend', async (input) => {
   const r = await api('/recommend', input);
-  const name = prettyName(r.crop);
-  const pct = Math.round(r.confidence * 100);
-  const others = r.top3.slice(1).filter((t) => t.probability >= 0.01).map((t) => `${prettyName(t.crop).toLowerCase()} (${Math.round(t.probability * 100)}%)`);
-  const lines = [`A ${pct}% match for your soil and weather.`];
-  if (others.length) lines.push(`Also possible: ${others.join(' and ')}.`);
-  if (!r.yield_available) lines.push(`There is no harvest data for ${name.toLowerCase()}, so its yield can't be estimated.`);
-  scenes.recommend = {
-    title: name, lines, crop: r.crop,
-    action: r.yield_available && { label: 'Estimate harvest', run: () => openYieldFor(r.yield_crop, input.rainfall) },
-  };
-  renderScene();
+  renderRecommendation(r, input);
   addHistory('Find a crop',
     `N ${input.N}, P ${input.P}, K ${input.K}, ${input.temperature}°C, ${input.humidity}%, pH ${input.ph}, ${input.rainfall} mm`,
-    `${name} (${pct}%)`);
+    `${prettyName(r.crop)} (${percent(r.confidence)})`);
 });
 
-// Switch to the harvest tool with the crop and rainfall already filled in
-function openYieldFor(yieldCrop, rainfall) {
+// Switch to the harvest page with the crop filled in. Rainfall is not carried over: the crop data's
+// rain (20-300 mm) is not yearly, and the harvest model never saw a year below 300 mm.
+function openYieldFor(yieldCrop) {
   $('crop').value = yieldCrop;
-  $('yield-rainfall').value = rainfall;
-  $('prefill-note').textContent = `${yieldCrop} and ${rainfall} mm of rain are filled in from your field. This tool expects rain for the whole year, so raise it if your yearly total is higher.`;
-  $('prefill-note').hidden = false;
-  scenes.yield = { title: 'How much will it give?', lines: ['Add a season, a place and your inputs to estimate the harvest.'], crop: yieldCrop };
-  showTab('yield');
-  $('season').focus({ preventScroll: true });
-  $('panel-yield').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  location.hash = 'harvest';
+  $('yield-form').requestSubmit(); // the rest of the form already holds an example or the visitor's own values
 }
 
 // ============================================================
@@ -505,53 +572,80 @@ function updateHints() {
   for (const [id, typical] of [['fertilizer', '130'], ['pesticide', '0.3']]) {
     const total = $(id).value;
     $(id + '-hint').textContent = area > 0 && total !== ''
-      ? `${fmt(Number(total) / area)} kg per hectare (typical: ${typical})`
-      : `Typical: ${typical} kg per hectare`;
+      ? `${fmt(Number(total) / area)} kg/ha, usually ${typical}`
+      : `Typical: ${typical} kg/ha`;
   }
 }
 $('yield-form').addEventListener('input', () => {
   updateHints();
-  if (!scenes.yield.done) return;
-  scenes.yield = { title: 'How much will it give now?', lines: ['The details changed. Estimate the harvest again to update it.'], crop: $('crop').value };
-  renderScene();
+  markStale('yield', 'The details changed. Estimate the harvest again to update this result.');
 });
 
-$('yield-sample').addEventListener('click', () => {
+function loadYieldSample() {
   const sample = { crop: 'Rice', season: 'Kharif', state: 'Punjab', area: 1000, 'yield-rainfall': 650, fertilizer: 130000, pesticide: 260 };
   for (const id in sample) $(id).value = sample[id];
-  $('prefill-note').hidden = true;
   $('yield-form').dispatchEvent(new Event('input'));
-});
+}
+$('yield-sample').addEventListener('click', loadYieldSample);
+
+function renderYield(r, input) {
+  const digits = r.unit === 'nuts' ? 0 : 2;
+  const perHectare = (total) => `${fmt(total / input.area)} kg per hectare`;
+  const top = r.top_crops, best = top[0]?.yield_per_hectare || 1;
+  const heading = top.length === 1 ? 'Top crop' : `Top ${top.length} crops`;
+  showResult('yield', `
+    <section class="card deep">
+      <h3>${top.length ? heading : 'Top crops'} for ${input.season} in ${input.state}</h3>
+      ${top.length ? rings(top.map((t) => ({ name: t.crop, value: fmt(t.yield_per_hectare), unit: 't/ha', share: t.yield_per_hectare / best }))) : `<p>There are too few ${input.season} records for ${input.state} to rank crops.</p>`}
+      <p class="small">Highest estimated yield by weight, using your land, rain and inputs. Price is not considered. Coconut, cotton, jute and mesta are left out because they aren't counted in tonnes.</p>
+    </section>
+    <section class="card answer">
+      <p class="quiet">Your crop: ${input.crop}</p>
+      <h2>${fmt(r.yield_per_hectare, digits)} ${r.unit}</h2>
+      <p>per hectare</p>
+      <dl class="facts">
+        <dt>Total harvest</dt><dd>${fmt(r.total_production, r.total_production < 100 ? digits : 0)} ${r.unit} from ${fmt(input.area)} hectares</dd>
+        <dt>Yearly rain</dt><dd>${fmt(input.rainfall)} mm</dd>
+        <dt>Fertilizer</dt><dd>${perHectare(input.fertilizer)}</dd>
+        <dt>Pesticide</dt><dd>${perHectare(input.pesticide)}</dd>
+      </dl>
+    </section>`);
+}
 
 onSubmit('yield', async (input) => {
   const r = await api('/yield', input);
-  const digits = r.unit === 'nuts' ? 0 : 2; // coconut is counted in nuts in the source data
-  scenes.yield = {
-    title: `${fmt(r.yield_per_hectare, digits)} ${r.unit}`, crop: input.crop, done: true,
-    lines: [`per hectare of ${input.crop} in ${input.state}.`, `${fmt(r.total_production, r.total_production < 100 ? digits : 0)} ${r.unit} in total from ${fmt(input.area)} hectares. Season: ${input.season}.`],
-  };
-  renderScene();
+  renderYield(r, input);
   addHistory('Estimate harvest',
     `${input.crop}, ${input.season}, ${input.state}, ${fmt(input.area)} ha, ${fmt(input.rainfall)} mm`,
-    `${fmt(r.yield_per_hectare, 3)} ${r.unit}/ha, total ${fmt(r.total_production)} ${r.unit}`);
+    `${fmt(r.yield_per_hectare)} ${r.unit}/ha, ${fmt(r.total_production, 0)} in total`);
 });
 
 // ============================================================
 // Load dropdowns and model scores when the page opens
 // ============================================================
-function fillSelect(select, values, placeholder) {
-  select.replaceChildren(new Option(placeholder, ''), ...values.map((v) => new Option(v, v)));
+function fillSelect(select, values) {
+  select.replaceChildren(new Option('Choose one', ''), ...values.map((v) => new Option(v, v)));
 }
 
-async function loadOptions() {
+async function start() {
+  loadSample(); // open on a real example, with its result, so the page shows what it does
+  const input = readForm($('recommend-form'));
   try {
-    const opts = await api('/options');
-    fillSelect($('crop'), opts.yield_crops, 'Choose a crop');
-    fillSelect($('season'), opts.seasons, 'Choose a season');
-    fillSelect($('state'), opts.states, 'Choose a state');
-    const { crop_accuracy: accuracy, yield_r2: r2 } = opts.scores;
-    $('trust-crop').innerHTML = `The crop model picked the right crop for <strong>${(accuracy * 100).toFixed(1)}%</strong> of test samples it had never seen. The data holds ${fmt(opts.rows.crop)} samples.`;
-    $('trust-yield').innerHTML = `The harvest model explains <strong>${(r2 * 100).toFixed(1)}%</strong> of the variation in yield (R²) on unseen records. The data holds ${fmt(opts.rows.yield)} records from ${opts.states.length} states.`;
+    const [opts, result] = await Promise.all([api('/options'), api('/recommend', input)]);
+    fillSelect($('crop'), opts.yield_crops);
+    fillSelect($('season'), opts.seasons);
+    fillSelect($('state'), opts.states);
+    $('score-crop').textContent = (opts.scores.crop_accuracy * 100).toFixed(1) + '%';
+    $('score-yield').textContent = fmt(opts.scores.yield_median_error, 1) + ' t/ha';
+    // Show each example's result, unless the visitor was faster and already has their own
+    if (!$('recommend-result').dataset.done) {
+      renderRecommendation(result, input);
+      if (boxes.some((box) => Number(box.value) !== input[box.id])) markStale('recommend', 'The readings changed. Find a crop again to update this result.');
+    }
+    loadYieldSample();
+    const planting = readForm($('yield-form'));
+    const estimate = await api('/yield', planting);
+    if (!$('yield-result').dataset.done) renderYield(estimate, planting);
   } catch (err) {
     $('recommend-error').textContent = $('yield-error').textContent = err.message;
   }
@@ -565,7 +659,7 @@ const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY
 
 function addHistory(type, inputs, result) {
   const history = loadHistory();
-  history.unshift({ time: new Date().toLocaleString('en-IN'), type, inputs, result });
+  history.unshift({ time: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }), type, inputs, result });
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50))); // keep the latest 50
   } catch { /* storage full or blocked (private mode): the result still shows, it just isn't saved */ }
@@ -580,9 +674,8 @@ function renderHistory() {
     for (const value of [h.result, h.type, h.inputs, h.time]) row.append(Object.assign(document.createElement('td'), { textContent: value }));
     return row;
   }));
+  $('history').hidden = !history.length;
   $('history-empty').hidden = history.length > 0;
-  $('history-table').hidden = !history.length;
-  $('download-csv').hidden = $('clear-history').hidden = !history.length;
 }
 
 $('clear-history').addEventListener('click', () => {
@@ -602,14 +695,10 @@ $('download-csv').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000); // revoking at once can cancel the download in some browsers
 });
 
-// ============================================================
-// Start
-// ============================================================
-loadSample(); // open on a real example, so the field is never blank
-showTab('recommend');
+showPage();
 updateHints();
 renderHistory();
-loadOptions();
+start();
 </script>
 </body>
 </html>
