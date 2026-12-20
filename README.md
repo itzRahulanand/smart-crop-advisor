@@ -12,6 +12,7 @@ It uses machine learning trained on 2,200 soil samples and 19,689 real harvest r
 
 - **Finds the best crop.** Enter 7 soil and weather readings and get the best match out of 22 crops.
 - **Shows why.** A chart compares each of your readings with the range that crop usually grows in.
+- **Says no when it should.** Extreme conditions get a warning, not a crop.
 - **Estimates the harvest.** Pick a crop, season and state to see the yield per hectare and in total.
 - **Shows the top 3 crops.** See which crops give the highest yield for your state and season.
 - **Keeps your past results.** They are saved in your browser, and you can download them as a CSV file.
@@ -61,6 +62,26 @@ This model predicts a number, not a class, so accuracy and F1 score do not apply
 
 **What could be better:** without coconut, simply averaging past yields for each crop and state scores R² 0.885, and this model scores 0.784. Training on log yield is the next thing to try.
 
+## Boundary value analysis
+
+A Random Forest always names some crop, even for impossible conditions. Before this check, 55 °C still gave "rice". Now the app compares every value with the lowest and highest ones recorded in the data, and only shows a crop if **all 7 readings** are inside that crop's recorded range.
+
+| Conditions | Result |
+|---|---|
+| Inside a crop's recorded range, or exactly on its limit | The crop is shown |
+| Beyond the range of all 22 crops | **Extreme conditions**, with the readings that are out of range |
+| Each reading is normal, but no crop was recorded with all 7 together | **No suitable crop** |
+| Not possible, such as pH 20 | Asks you to check the value |
+| Harvest: area, rain, fertilizer or pesticide beyond the crop's records | **Extreme conditions**, with no estimate |
+
+`test_app.py` tests each limit, just inside it and just outside it, for every crop: **2,232 boundary cases, all passing**. For example, temperature across all crops:
+
+| Temperature | 8.79 °C | 8.8 °C | 8.81 °C | 43.69 °C | 43.7 °C | 43.71 °C |
+|---|---|---|---|---|---|---|
+| Inside the limits? | No | Yes | Yes | Yes | Yes | No |
+
+**The trade-off:** the check is strict. All 2,200 samples in the data still get a crop, but in 5-fold testing about 6% of samples the limits had not seen got no crop, because they sat just past an edge. The model scores above are for the model alone, without this check.
+
 ## Built with
 
 | Part | Tools |
@@ -89,7 +110,7 @@ Then open **http://localhost:8000**. Opening `index.html` directly will not work
 
 ```bash
 python train.py       # optional: train both models again and print the scores
-python test_app.py    # optional: check the top 3 logic
+python test_app.py    # optional: run the checks, including the boundary cases
 ```
 
 ## How it works
@@ -106,8 +127,8 @@ A Random Forest is a group of decision trees. For crops, the trees vote and the 
 |---|---|---|
 | GET | `/api/health` | checks that the server is running |
 | GET | `/api/options` | lists the crops, seasons, states and model scores |
-| POST | `/api/recommend` | returns the best crop, the top 3 and the usual ranges |
-| POST | `/api/yield` | returns the yield, the total and the top 3 crops |
+| POST | `/api/recommend` | returns the best crop, the top 3 and the usual ranges, or says the conditions are extreme |
+| POST | `/api/yield` | returns the yield, the total and the top 3 crops, or says the conditions are extreme |
 
 ```bash
 curl -X POST http://localhost:8000/api/recommend -H "Content-Type: application/json" \
@@ -126,7 +147,7 @@ smart-crop-advisor/
 ├── data/              the two datasets
 ├── docs/              screenshots
 ├── train.py           trains the models
-├── test_app.py        checks the top 3 logic
+├── test_app.py        checks the top 3 and the boundary cases
 ├── vercel.json        hosting settings
 └── requirements.txt   Python packages
 ```

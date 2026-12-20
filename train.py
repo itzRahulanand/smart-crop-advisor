@@ -7,6 +7,7 @@ import json
 import os
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
@@ -41,6 +42,18 @@ print(f"Crop model: accuracy {crop_accuracy:.2%}, precision {precision:.2%}, rec
 low = crop_df.groupby("label")[CROP_FEATURES].quantile(0.1).round(1)
 high = crop_df.groupby("label")[CROP_FEATURES].quantile(0.9).round(1)
 crop_ranges = {crop: {f: [float(low.loc[crop, f]), float(high.loc[crop, f])] for f in CROP_FEATURES} for crop in low.index}
+
+
+def recorded_limits(df, group, columns, digits):
+    """Lowest and highest value recorded per group, rounded outwards so no real record falls outside."""
+    scale, groups = 10 ** digits, df.groupby(group)[columns]
+    low = np.floor((groups.min() * scale).round(6)) / scale
+    high = np.ceil((groups.max() * scale).round(6)) / scale
+    return {name: {c: [float(low.loc[name, c]), float(high.loc[name, c])] for c in columns} for name in low.index}
+
+
+# A forest always names some crop, even for impossible conditions, so the API only shows a crop inside these limits
+crop_limits = recorded_limits(crop_df, "label", CROP_FEATURES, digits=1)
 
 # ---------------------------------------------------------------
 # 2. Yield prediction (regression)
@@ -112,6 +125,12 @@ for (state, season, crop), n in in_tonnes.groupby(["State", "Season", "Crop"]).s
     if n >= 3:
         grown.setdefault(state, {}).setdefault(season, []).append(crop)
 
+# The same limits for harvests. Fertilizer and pesticide are compared per hectare, because the totals depend on the area.
+yield_limits = recorded_limits(yield_df.assign(
+    area=yield_df["Area"], rainfall=yield_df["Annual_Rainfall"],
+    fertilizer=yield_df["Fertilizer"] / yield_df["Area"], pesticide=yield_df["Pesticide"] / yield_df["Area"],
+), "Crop", ["area", "rainfall", "fertilizer", "pesticide"], digits=2)
+
 # ---------------------------------------------------------------
 # 4. Save models (compressed) and metadata for the API and frontend
 # ---------------------------------------------------------------
@@ -125,6 +144,8 @@ metadata = {
     "states": sorted(yield_df["State"].unique()),
     "crop_name_map": crop_name_map,
     "crop_ranges": crop_ranges,
+    "crop_limits": crop_limits,
+    "yield_limits": yield_limits,
     "units": UNITS,
     "grown": grown,
     "scores": {"crop_accuracy": round(crop_accuracy, 4), "yield_r2": round(yield_r2, 4),

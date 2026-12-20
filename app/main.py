@@ -22,18 +22,32 @@ crop_model = joblib.load(MODELS / "crop_model.pkl")
 yield_model = joblib.load(MODELS / "yield_model.pkl")
 metadata = json.loads((MODELS / "metadata.json").read_text())
 
+# The lowest and highest value recorded for each reading across all crops
+READINGS = ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"]  # the order the model expects (same as train.py)
+ALL_CROPS_LIMITS = {
+    f: [min(c[f][0] for c in metadata["crop_limits"].values()), max(c[f][1] for c in metadata["crop_limits"].values())]
+    for f in READINGS
+}
+
+
+def outside(values: dict, limits: dict) -> list[str]:
+    """Names of the values that are not inside their recorded [low, high]. Exactly on a limit counts as inside."""
+    return [name for name, (low, high) in limits.items() if not low <= round(values[name], 6) <= high]
+
+
 app = FastAPI(title="Smart Crop Advisor API")
 
 
 # ---------- Request bodies: Pydantic checks types and ranges for us ----------
+# These only stop impossible values. Possible but extreme ones are accepted, and answered with "extreme" and no crop.
 class SoilInput(BaseModel):
-    N: float = Field(ge=0, le=300, description="Nitrogen, kg/ha")
-    P: float = Field(ge=0, le=300, description="Phosphorus, kg/ha")
-    K: float = Field(ge=0, le=300, description="Potassium, kg/ha")
-    temperature: float = Field(ge=-10, le=60, description="°C")
+    N: float = Field(ge=0, le=1e6, description="Nitrogen, kg/ha")
+    P: float = Field(ge=0, le=1e6, description="Phosphorus, kg/ha")
+    K: float = Field(ge=0, le=1e6, description="Potassium, kg/ha")
+    temperature: float = Field(ge=-100, le=100, description="°C")
     humidity: float = Field(ge=0, le=100, description="%")
     ph: float = Field(ge=0, le=14)
-    rainfall: float = Field(ge=0, le=5000, description="mm")
+    rainfall: float = Field(ge=0, le=1e6, description="mm")
 
 
 class YieldInput(BaseModel):
@@ -42,7 +56,7 @@ class YieldInput(BaseModel):
     state: str
     # Upper limits sit above the largest values in the training data; far bigger numbers overflow the model (500 error)
     area: float = Field(gt=0, le=1e8, description="hectares")
-    rainfall: float = Field(ge=0, le=10000, description="annual rainfall, mm")
+    rainfall: float = Field(ge=0, le=1e6, description="annual rainfall, mm")
     fertilizer: float = Field(ge=0, le=1e10, description="total kg used on the area")
     pesticide: float = Field(ge=0, le=1e8, description="total kg used on the area")
 
@@ -78,18 +92,27 @@ def options():
 
 @app.post("/api/recommend")
 def recommend(data: SoilInput):
-    # The model expects one row in this exact order (same as train.py)
-    row = np.array([[data.N, data.P, data.K, data.temperature, data.humidity, data.ph, data.rainfall]])
-    probabilities = crop_model.predict_proba(row)[0]
+    values = data.model_dump()
+    # The model always names a crop, so check the conditions first. Extreme: beyond every record of every crop.
+    extreme = outside(values, ALL_CROPS_LIMITS)
+    if extreme:
+        return {"status": "extreme", "crop": None, "outside": extreme, "limits": ALL_CROPS_LIMITS}
+    # No match: each reading is normal somewhere, but no single crop was recorded with all seven
+    suitable = {crop for crop, limits in metadata["crop_limits"].items() if not outside(values, limits)}
+    if not suitable:
+        return {"status": "no_match", "crop": None}
 
-    # Sort crops by probability, highest first, and keep the top 3
-    top_idx = np.argsort(probabilities)[::-1][:3]
-    top3 = [{"crop": crop_model.classes_[i], "probability": round(float(probabilities[i]), 4)} for i in top_idx]
-    best = top3[0]["crop"]
+    probabilities = crop_model.predict_proba(np.array([[values[f] for f in READINGS]]))[0]
+    # Highest probability first. The best match is the first crop that suits all seven readings.
+    ranked = [{"crop": crop_model.classes_[i], "probability": round(float(probabilities[i]), 4)} for i in np.argsort(probabilities)[::-1]]
+    match = next(r for r in ranked if r["crop"] in suitable)
+    top3 = [match, *(r for r in ranked if r is not match)][:3]
+    best = match["crop"]
 
     # Link to the yield model: is this crop in the yield dataset (maybe under another name)?
     yield_crop = metadata["crop_name_map"].get(best)
     return {
+        "status": "ok",
         "crop": best,
         "confidence": top3[0]["probability"],
         "top3": top3,
@@ -110,14 +133,23 @@ def predict_yield(data: YieldInput):
         if value not in allowed:
             raise HTTPException(status_code=400, detail=f"Unknown {name}: '{value}'. Pick one from /api/options.")
 
+    # The model gives a normal-looking yield even with no rain, so refuse values this crop was never recorded with
+    values = {"area": data.area, "rainfall": data.rainfall, "fertilizer": data.fertilizer / data.area, "pesticide": data.pesticide / data.area}
+    limits = metadata["yield_limits"]
+    extreme = outside(values, limits[data.crop])
+    if extreme:
+        return {"status": "extreme", "crop": data.crop, "outside": extreme, "limits": limits[data.crop]}
+
     # Same column order as train.py: Crop, Season, State, Area, Annual_Rainfall, Fertilizer, Pesticide
-    # The chosen crop comes first, then every crop grown in this state and season, so one call can rank them
-    crops = [data.crop, *metadata["grown"].get(data.state, {}).get(data.season, [])]
+    # The chosen crop comes first, then every crop grown in this state and season under such conditions, so one call can rank them
+    grown = metadata["grown"].get(data.state, {}).get(data.season, [])
+    crops = [data.crop, *(crop for crop in grown if not outside(values, limits[crop]))]
     rows = np.array([[crop, data.season, data.state, data.area, data.rainfall, data.fertilizer, data.pesticide] for crop in crops], dtype=object)
     predicted, *others = np.maximum(yield_model.predict(rows), 0.0).tolist()  # a yield can't be negative
     ranked = sorted(zip(crops[1:], others), key=lambda pair: pair[1], reverse=True)
 
     return {
+        "status": "ok",
         "crop": data.crop,
         "yield_per_hectare": round(predicted, 3),
         "total_production": round(predicted * data.area, 2),

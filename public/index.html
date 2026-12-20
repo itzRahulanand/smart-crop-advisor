@@ -233,13 +233,13 @@
           <button type="button" class="btn small-btn" id="recommend-sample">New example</button>
         </div>
         <!-- min and max are what the API accepts; data-min and data-max are the slider's, close to the training data -->
-        <div class="reading"><label for="N">Nitrogen</label><div class="amount"><input id="N" name="N" type="number" step="any" min="0" max="300" data-max="150" required><span>kg/ha</span></div></div>
-        <div class="reading"><label for="P">Phosphorus</label><div class="amount"><input id="P" name="P" type="number" step="any" min="0" max="300" data-max="150" required><span>kg/ha</span></div></div>
-        <div class="reading"><label for="K">Potassium</label><div class="amount"><input id="K" name="K" type="number" step="any" min="0" max="300" data-max="210" required><span>kg/ha</span></div></div>
+        <div class="reading"><label for="N">Nitrogen</label><div class="amount"><input id="N" name="N" type="number" step="any" min="0" max="1000000" data-max="150" required><span>kg/ha</span></div></div>
+        <div class="reading"><label for="P">Phosphorus</label><div class="amount"><input id="P" name="P" type="number" step="any" min="0" max="1000000" data-max="150" required><span>kg/ha</span></div></div>
+        <div class="reading"><label for="K">Potassium</label><div class="amount"><input id="K" name="K" type="number" step="any" min="0" max="1000000" data-max="210" required><span>kg/ha</span></div></div>
         <div class="reading"><label for="ph">Soil pH</label><div class="amount"><input id="ph" name="ph" type="number" step="any" min="0" max="14" data-min="3" data-max="10" data-step="0.1" required><span></span></div></div>
-        <div class="reading"><label for="temperature">Temperature</label><div class="amount"><input id="temperature" name="temperature" type="number" step="any" min="-10" max="60" data-min="5" data-max="45" data-step="0.5" required><span>°C</span></div></div>
+        <div class="reading"><label for="temperature">Temperature</label><div class="amount"><input id="temperature" name="temperature" type="number" step="any" min="-100" max="100" data-min="5" data-max="45" data-step="0.5" required><span>°C</span></div></div>
         <div class="reading"><label for="humidity">Humidity</label><div class="amount"><input id="humidity" name="humidity" type="number" step="any" min="0" max="100" required><span>%</span></div></div>
-        <div class="reading"><label for="rainfall">Rainfall</label><div class="amount"><input id="rainfall" name="rainfall" type="number" step="any" min="0" max="5000" data-max="300" required><span>mm</span></div></div>
+        <div class="reading"><label for="rainfall">Rainfall</label><div class="amount"><input id="rainfall" name="rainfall" type="number" step="any" min="0" max="1000000" data-max="300" required><span>mm</span></div></div>
         <p class="error" id="recommend-error" role="alert"></p>
         <button type="submit" class="btn lime" id="recommend-btn">Find a crop</button>
       </form>
@@ -261,7 +261,7 @@
           <div><label for="season">Season</label><select id="season" name="season" required><option value="">Loading…</option></select></div>
           <div><label for="state">State</label><select id="state" name="state" required><option value="">Loading…</option></select></div>
           <div><label for="area">Area <span>(ha)</span></label><input id="area" name="area" type="number" step="any" min="0.01" max="100000000" placeholder="1000" required></div>
-          <div><label for="yield-rainfall">Yearly rain <span>(mm)</span></label><input id="yield-rainfall" name="rainfall" type="number" step="any" min="0" max="10000" placeholder="1200" required></div>
+          <div><label for="yield-rainfall">Yearly rain <span>(mm)</span></label><input id="yield-rainfall" name="rainfall" type="number" step="any" min="0" max="1000000" placeholder="1200" required></div>
           <div><label for="fertilizer">Fertilizer <span>(total kg)</span></label><input id="fertilizer" name="fertilizer" type="number" step="any" min="0" max="10000000000" placeholder="130000" aria-describedby="fertilizer-hint" required><p class="hint" id="fertilizer-hint"></p></div>
           <div><label for="pesticide">Pesticide <span>(total kg)</span></label><input id="pesticide" name="pesticide" type="number" step="any" min="0" max="100000000" placeholder="260" aria-describedby="pesticide-hint" required><p class="hint" id="pesticide-hint"></p></div>
         </div>
@@ -367,7 +367,10 @@ function onSubmit(name, run) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     error.textContent = '';
-    if (!form.reportValidity()) return; // browser shows which field is wrong
+    if (!form.reportValidity()) { // the browser shows which field is wrong
+      // Don't leave an old crop on screen next to impossible values
+      return showResult(name, '<section class="card answer"><h2>Check your values</h2><p>One of them is missing or not possible, so there is no result.</p></section>');
+    }
     btn.disabled = true;
     btn.textContent = 'Working…';
     try {
@@ -515,12 +518,38 @@ function rangeRow(box, value, [low, high]) {
   return `<tr>
     <td>${row.querySelector('label').textContent}</td>
     <td class="plot"><div class="track" aria-hidden="true"><span style="left:${at(low)}%;width:${at(high) - at(low)}%"></span><i style="left:${at(value)}%"></i></div></td>
-    <td>${fmt(value, 1)}${flag && `<span class="flag">${flag}</span>`}</td>
+    <td>${fmt(value)}${flag && `<span class="flag">${flag}</span>`}</td>
     <td class="usual">${fmt(low, 1)} to ${fmt(high, 1)} ${unit}</td>
   </tr>`;
 }
 
+// No crop is shown when the conditions are beyond the records, or when no crop suits all of them together
+function renderNoCrop(r, input) {
+  if (r.status === 'no_match') {
+    return showResult('recommend', `
+      <section class="card answer">
+        <h2>No suitable crop</h2>
+        <p>Each reading is normal on its own, but none of the 22 crops was recorded with all seven together. Check the readings, or use New example to see a set that works.</p>
+      </section>`);
+  }
+  const n = r.outside.length;
+  showResult('recommend', `
+    <section class="card answer">
+      <h2>Extreme conditions</h2>
+      <p>No crop is suggested. ${n} of 7 readings ${n === 1 ? 'is' : 'are'} beyond anything recorded for the 22 crops.</p>
+    </section>
+    <section class="card">
+      <h3>What is out of range</h3>
+      <p class="key"><span><i></i>Your reading</span><span><u></u>Recorded range for all 22 crops</span></p>
+      <table class="ranges">
+        <thead><tr><th>Reading</th><th class="plot"></th><th>Yours</th><th>Recorded range</th></tr></thead>
+        <tbody>${boxes.filter((box) => r.outside.includes(box.id)).map((box) => rangeRow(box, input[box.id], r.limits[box.id])).join('')}</tbody>
+      </table>
+    </section>`);
+}
+
 function renderRecommendation(r, input) {
+  if (r.status !== 'ok') return renderNoCrop(r, input);
   const name = prettyName(r.crop);
   const inside = boxes.filter(({ id }) => input[id] >= r.usual_ranges[id][0] && input[id] <= r.usual_ranges[id][1]).length;
   showResult('recommend', `
@@ -552,7 +581,7 @@ onSubmit('recommend', async (input) => {
   renderRecommendation(r, input);
   addHistory('Find a crop',
     `N ${input.N}, P ${input.P}, K ${input.K}, ${input.temperature}°C, ${input.humidity}%, pH ${input.ph}, ${input.rainfall} mm`,
-    `${prettyName(r.crop)} (${percent(r.confidence)})`);
+    { ok: () => `${prettyName(r.crop)} (${percent(r.confidence)})`, extreme: () => 'Extreme conditions, no crop', no_match: () => 'No suitable crop' }[r.status]());
 });
 
 // Switch to the harvest page with the crop filled in. Rainfall is not carried over: the crop data's
@@ -588,7 +617,24 @@ function loadYieldSample() {
 }
 $('yield-sample').addEventListener('click', loadYieldSample);
 
+function renderExtremeYield(r, input) {
+  const rows = {
+    area: ['Area', input.area, 'ha'], rainfall: ['Yearly rain', input.rainfall, 'mm'],
+    fertilizer: ['Fertilizer', input.fertilizer / input.area, 'kg/ha'], pesticide: ['Pesticide', input.pesticide / input.area, 'kg/ha'],
+  };
+  showResult('yield', `
+    <section class="card answer">
+      <h2>Extreme conditions</h2>
+      <p>No harvest is estimated. ${input.crop} was never recorded with these values:</p>
+      <dl class="facts">${r.outside.map((id) => {
+        const [label, value, unit] = rows[id], [low, high] = r.limits[id];
+        return `<dt>${label}</dt><dd>${fmt(value)} ${unit} is too ${value < low ? 'low' : 'high'}. Recorded: ${fmt(low)} to ${fmt(high)} ${unit}.</dd>`;
+      }).join('')}</dl>
+    </section>`);
+}
+
 function renderYield(r, input) {
+  if (r.status !== 'ok') return renderExtremeYield(r, input);
   const digits = r.unit === 'nuts' ? 0 : 2;
   const perHectare = (total) => `${fmt(total / input.area)} kg per hectare`;
   const top = r.top_crops, best = top[0]?.yield_per_hectare || 1;
@@ -596,7 +642,7 @@ function renderYield(r, input) {
   showResult('yield', `
     <section class="card deep">
       <h3>${top.length ? heading : 'Top crops'} for ${input.season} in ${input.state}</h3>
-      ${top.length ? rings(top.map((t) => ({ name: t.crop, value: fmt(t.yield_per_hectare), unit: 't/ha', share: t.yield_per_hectare / best }))) : `<p>There are too few ${input.season} records for ${input.state} to rank crops.</p>`}
+      ${top.length ? rings(top.map((t) => ({ name: t.crop, value: fmt(t.yield_per_hectare), unit: 't/ha', share: t.yield_per_hectare / best }))) : `<p>There are too few ${input.season} records for ${input.state} under these conditions to rank crops.</p>`}
       <p class="small">Highest estimated yield by weight, using your land, rain and inputs. Price is not considered. Coconut, cotton, jute and mesta are left out because they aren't counted in tonnes.</p>
     </section>
     <section class="card answer">
@@ -617,7 +663,7 @@ onSubmit('yield', async (input) => {
   renderYield(r, input);
   addHistory('Estimate harvest',
     `${input.crop}, ${input.season}, ${input.state}, ${fmt(input.area)} ha, ${fmt(input.rainfall)} mm`,
-    `${fmt(r.yield_per_hectare)} ${r.unit}/ha, ${fmt(r.total_production, 0)} in total`);
+    r.status === 'ok' ? `${fmt(r.yield_per_hectare)} ${r.unit}/ha, ${fmt(r.total_production, 0)} in total` : 'Extreme conditions, no estimate');
 });
 
 // ============================================================
